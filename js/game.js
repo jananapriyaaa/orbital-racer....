@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { createEnvironment, updateEnvironment } from './environment.js';
 import { Renderer } from './renderer.js';
+import { createPlayerShip, updatePlayerShip } from './ship.js';
 import { getTrackLevel } from './tracks.js';
 
 export class Game {
@@ -24,7 +25,7 @@ export class Game {
     const initialTrack = getTrackLevel(1);
     this.state = {
       time: 0,
-      shipAngle: -Math.PI * 0.5,
+      ship: createPlayerShip(-Math.PI * 0.5),
       track: initialTrack,
       env: createEnvironment(),
     };
@@ -92,8 +93,7 @@ export class Game {
    */
   update(dt) {
     this.state.time += dt;
-    this.state.shipAngle =
-      (this.state.shipAngle + this.state.track.shipSpeed * dt) % (Math.PI * 2);
+    updatePlayerShip(this.state.ship, this.state.track, dt);
     updateEnvironment(this.state.env, dt);
   }
 

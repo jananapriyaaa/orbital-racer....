@@ -52,7 +52,7 @@ export class Renderer {
     // Main focal layer: futuristic orbital racing track, lane markings, arrows, start/finish gate
     this.drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, track, time);
     this.drawCentralStar(ctx, cx, cy, planetRadius, track, time);
-    this.drawPreviewShip(ctx, cx, cy, orbitRadius, state.shipAngle, track);
+    this.drawPlayerShip(ctx, cx, cy, orbitRadius, trackWidth, state.ship, track, time);
   }
 
   drawBackground(ctx, cx, cy, radius) {
@@ -447,42 +447,161 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawPreviewShip(ctx, cx, cy, orbitRadius, angle, track) {
+  drawPlayerShip(ctx, cx, cy, orbitRadius, trackWidth, ship, track, time) {
+    const laneHalf = trackWidth * 0.36;
+    const shipRadius = orbitRadius + ship.laneOffset * laneHalf;
+    const x = cx + Math.cos(ship.angle) * shipRadius;
+    const y = cy + Math.sin(ship.angle) * shipRadius;
+    const size = Math.max(13, Math.min(18, trackWidth * 0.32));
+
+    // Distinct high-contrast player colors so the ship always pops over any track
+    const hullPrimary = '#f4f9ff';
+    const hullSecondary = '#38e8ff';
+    const hullDark = '#1b2b48';
+    const engineCore = '#ffffff';
+    const engineGlow = '#00e5ff';
+
     ctx.save();
 
-    // Glowing trailing arc
-    ctx.strokeStyle = track.colors.railGlow;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.shadowColor = track.colors.rail;
+    // 1. Glowing orbital ribbon trail behind the ship
+    for (let i = 1; i < ship.trail.length; i += 1) {
+      const prev = ship.trail[i - 1];
+      const curr = ship.trail[i];
+      const r1 = orbitRadius + prev.laneOffset * laneHalf;
+      const r2 = orbitRadius + curr.laneOffset * laneHalf;
+      const x1 = cx + Math.cos(prev.angle) * r1;
+      const y1 = cy + Math.sin(prev.angle) * r1;
+      const x2 = cx + Math.cos(curr.angle) * r2;
+      const y2 = cy + Math.sin(curr.angle) * r2;
+
+      ctx.strokeStyle = engineGlow;
+      ctx.globalAlpha = Math.max(0, curr.life * 0.55);
+      ctx.lineWidth = Math.max(1, size * 0.42 * curr.life);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    // 2. Exhaust sparks
+    for (const spark of ship.sparks) {
+      const sr = orbitRadius + spark.laneOffset * laneHalf;
+      const sx = cx + Math.cos(spark.angle) * sr;
+      const sy = cy + Math.sin(spark.angle) * sr;
+      ctx.globalAlpha = Math.max(0, spark.life * 0.85);
+      ctx.fillStyle = spark.life > 0.5 ? '#c8fbff' : track.colors.rail;
+      ctx.beginPath();
+      ctx.arc(sx, sy, spark.size * spark.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+
+    // 3. Transform to ship local space (smoothly aligned heading + banking)
+    ctx.translate(x, y);
+    ctx.rotate(ship.heading + ship.bank * 0.35);
+
+    // Subtle targeting halo underneath for instant visual distinction
+    const halo = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.9);
+    halo.addColorStop(0, 'rgba(56, 232, 255, 0.28)');
+    halo.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Twin glowing engine exhaust flames
+    const flameLen = size * (0.95 + 0.45 * ship.thrusterPower);
+    for (const offsetY of [-size * 0.28, size * 0.28]) {
+      const flame = ctx.createLinearGradient(-size * 0.72, offsetY, -size * 0.72 - flameLen, offsetY);
+      flame.addColorStop(0, '#ffffff');
+      flame.addColorStop(0.35, engineGlow);
+      flame.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = flame;
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.62, offsetY - size * 0.14);
+      ctx.lineTo(-size * 0.72 - flameLen, offsetY);
+      ctx.lineTo(-size * 0.62, offsetY + size * 0.14);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 5. Outer swept delta wings
+    ctx.fillStyle = hullDark;
+    ctx.strokeStyle = hullSecondary;
+    ctx.lineWidth = 1.6;
+    ctx.shadowColor = engineGlow;
     ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.arc(cx, cy, orbitRadius, angle - 0.42, angle);
+    ctx.moveTo(size * 0.55, 0);
+    ctx.lineTo(-size * 0.62, -size * 0.92);
+    ctx.lineTo(-size * 0.88, -size * 0.74);
+    ctx.lineTo(-size * 0.52, 0);
+    ctx.lineTo(-size * 0.88, size * 0.74);
+    ctx.lineTo(-size * 0.62, size * 0.92);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
+    ctx.shadowBlur = 0;
 
-    // Ship position on circular orbit
-    const x = cx + Math.cos(angle) * orbitRadius;
-    const y = cy + Math.sin(angle) * orbitRadius;
-    const size = CONFIG.ORBIT.shipSize;
-
-    ctx.translate(x, y);
-    ctx.rotate(angle + Math.PI * 0.5);
-
-    ctx.fillStyle = track.colors.rail;
-    ctx.shadowColor = track.colors.rail;
-    ctx.shadowBlur = 14;
+    // 6. Main sculpted fuselage
+    ctx.fillStyle = hullPrimary;
     ctx.beginPath();
-    ctx.moveTo(size * 1.3, 0);
-    ctx.lineTo(-size * 0.85, -size * 0.7);
-    ctx.lineTo(-size * 0.45, 0);
-    ctx.lineTo(-size * 0.85, size * 0.7);
+    ctx.moveTo(size * 1.38, 0); // Sharp nosecone
+    ctx.lineTo(size * 0.25, -size * 0.36);
+    ctx.lineTo(-size * 0.72, -size * 0.42);
+    ctx.lineTo(-size * 0.58, 0);
+    ctx.lineTo(-size * 0.72, size * 0.42);
+    ctx.lineTo(size * 0.25, size * 0.36);
     ctx.closePath();
     ctx.fill();
 
-    // Engine core highlight
-    ctx.fillStyle = '#ffffff';
+    // 7. Side accent stripes
+    ctx.fillStyle = hullSecondary;
     ctx.beginPath();
-    ctx.arc(-size * 0.52, 0, size * 0.22, 0, Math.PI * 2);
+    ctx.moveTo(size * 0.75, -size * 0.12);
+    ctx.lineTo(-size * 0.45, -size * 0.3);
+    ctx.lineTo(-size * 0.42, -size * 0.18);
+    ctx.lineTo(size * 0.65, -size * 0.04);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(size * 0.75, size * 0.12);
+    ctx.lineTo(-size * 0.45, size * 0.3);
+    ctx.lineTo(-size * 0.42, size * 0.18);
+    ctx.lineTo(size * 0.65, size * 0.04);
+    ctx.closePath();
+    ctx.fill();
+
+    // 8. Cockpit canopy
+    const canopy = ctx.createLinearGradient(size * 0.6, 0, -size * 0.2, 0);
+    canopy.addColorStop(0, '#a5f3fc');
+    canopy.addColorStop(1, '#0284c7');
+    ctx.fillStyle = canopy;
+    ctx.beginPath();
+    ctx.ellipse(size * 0.18, 0, size * 0.38, size * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 9. Twin wingtip navigation strobes
+    const strobe = 0.55 + 0.45 * Math.sin(time * 8);
+    ctx.globalAlpha = strobe;
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(-size * 0.7, -size * 0.84, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(-size * 0.7, size * 0.84, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 10. Bright engine core dots
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = engineCore;
+    ctx.beginPath();
+    ctx.arc(-size * 0.62, -size * 0.28, size * 0.12, 0, Math.PI * 2);
+    ctx.arc(-size * 0.62, size * 0.28, size * 0.12, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
