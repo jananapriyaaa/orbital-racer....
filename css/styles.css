@@ -1,0 +1,75 @@
+:root {
+  --bg-deep: #050814;
+  --bg-radial: #0e1630;
+  --text-primary: #e8f1ff;
+  --text-muted: #7f92b8;
+  --accent-cyan: #38e8ff;
+  --accent-gold: #ffbe3b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at center, var(--bg-radial) 0%, var(--bg-deep) 75%);
+  color: var(--text-primary);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+.game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+}
+
+.title-block h1 {
+  font-size: clamp(1.1rem, 2.2vw, 1.65rem);
+  letter-spacing: 0.22em;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-shadow: 0 0 18px rgba(56, 232, 255, 0.35);
+}
+
+.title-block .subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.status-bar {
+  display: flex;
+  gap: 1.25rem;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.8rem;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 10px rgba(56, 232, 255, 0.45);
+}
