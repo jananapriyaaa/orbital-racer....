@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { createEnvironment, updateEnvironment } from './environment.js';
 import { Renderer } from './renderer.js';
 
 export class Game {
@@ -18,29 +19,14 @@ export class Game {
     this.frameCount = 0;
     this.fpsTimer = 0;
 
-    // Phase 1 simulation state
+    // Game state
     this.state = {
       time: 0,
       shipAngle: -Math.PI * 0.5,
-      stars: this.createStarfield(CONFIG.STAR_COUNT),
+      env: createEnvironment(),
     };
 
     this.loop = this.loop.bind(this);
-  }
-
-  createStarfield(count) {
-    const stars = [];
-    for (let i = 0; i < count; i += 1) {
-      stars.push({
-        x: Math.random(),
-        y: Math.random(),
-        radius: 0.6 + Math.random() * 1.6,
-        alpha: 0.35 + Math.random() * 0.65,
-        speed: 0.8 + Math.random() * 2.2,
-        phase: Math.random() * Math.PI * 2,
-      });
-    }
-    return stars;
   }
 
   start() {
@@ -92,6 +78,7 @@ export class Game {
     this.state.time += dt;
     this.state.shipAngle =
       (this.state.shipAngle + CONFIG.ORBIT.shipAngularSpeed * dt) % (Math.PI * 2);
+    updateEnvironment(this.state.env, dt);
   }
 
   trackFps(rawDt) {
