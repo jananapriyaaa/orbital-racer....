@@ -48,6 +48,29 @@ export class Game {
     }
   }
 
+  /**
+   * Toggles between running and paused states.
+   */
+  togglePause() {
+    if (this.isRunning) {
+      this.stop();
+    } else {
+      this.start();
+    }
+    return this.isRunning;
+  }
+
+  /**
+   * Resets the spaceship to the starting line on the current level.
+   */
+  resetShip() {
+    this.state.ship = createPlayerShip(-Math.PI * 0.5);
+    this.updateSpeedReadout();
+    if (!this.isRunning) {
+      this.renderer.render(this.state);
+    }
+  }
+
   start() {
     if (this.isRunning) return;
     this.isRunning = true;

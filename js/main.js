@@ -5,13 +5,24 @@ const fpsEl = document.getElementById('fps-readout');
 const stateEl = document.getElementById('state-readout');
 const trackEl = document.getElementById('track-readout');
 const speedEl = document.getElementById('speed-readout');
+const pauseBtn = document.getElementById('pause-btn');
+const resetBtn = document.getElementById('reset-btn');
 const levelButtons = Array.from(document.querySelectorAll('[data-level]'));
+const controlButtons = Array.from(document.querySelectorAll('[data-action]'));
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error('Orbital Racer: Could not find #game-canvas element.');
 }
 
 const game = new Game(canvas, { fpsEl, stateEl, trackEl, speedEl });
+
+function syncPauseButton() {
+  if (!pauseBtn) return;
+  const paused = !game.isRunning;
+  pauseBtn.textContent = paused ? 'RESUME' : 'PAUSE';
+  pauseBtn.classList.toggle('is-active', paused);
+  pauseBtn.setAttribute('aria-pressed', String(paused));
+}
 
 function selectLevel(levelId) {
   game.setLevel(levelId);
@@ -28,10 +39,47 @@ for (const btn of levelButtons) {
   });
 }
 
+if (pauseBtn) {
+  pauseBtn.addEventListener('click', () => {
+    game.togglePause();
+    syncPauseButton();
+  });
+}
+
+if (resetBtn) {
+  resetBtn.addEventListener('click', () => {
+    game.resetShip();
+  });
+}
+
+for (const btn of controlButtons) {
+  const action = btn.dataset.action;
+  const press = (event) => {
+    event.preventDefault();
+    game.input.setVirtual(action, true);
+    btn.classList.add('is-pressed');
+  };
+  const release = () => {
+    game.input.setVirtual(action, false);
+    btn.classList.remove('is-pressed');
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('pointercancel', release);
+}
+
 window.addEventListener('keydown', (event) => {
   const level = Number(event.key);
   if (level >= 1 && level <= 5) {
     selectLevel(level);
+    return;
+  }
+  if (event.code === 'KeyP' || event.code === 'Escape') {
+    game.togglePause();
+    syncPauseButton();
+  } else if (event.code === 'KeyR') {
+    game.resetShip();
   }
 });
 
@@ -45,6 +93,7 @@ document.addEventListener('visibilitychange', () => {
   } else {
     game.start();
   }
+  syncPauseButton();
 });
 
 game.start();

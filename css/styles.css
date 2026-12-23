@@ -56,6 +56,77 @@ body {
   gap: 1rem;
 }
 
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  pointer-events: auto;
+}
+
+.action-btn {
+  height: 2rem;
+  padding: 0 0.7rem;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 232, 255, 0.35);
+  background: rgba(8, 16, 36, 0.65);
+  color: var(--text-muted);
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.action-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-cyan);
+}
+
+.action-btn.is-active {
+  color: #04101f;
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+.hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.touch-controls {
+  display: flex;
+  gap: 0.4rem;
+  pointer-events: auto;
+}
+
+.ctrl-btn {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 232, 255, 0.32);
+  background: rgba(8, 16, 36, 0.58);
+  color: var(--accent-cyan);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 232, 255, 0.16);
+}
+
+.ctrl-btn.is-pressed,
+.ctrl-btn:active {
+  background: var(--accent-cyan);
+  color: #04101f;
+  transform: scale(0.95);
+}
+
 .level-switcher {
   display: flex;
   gap: 0.45rem;
