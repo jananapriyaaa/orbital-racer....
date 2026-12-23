@@ -1,16 +1,19 @@
 /**
- * Player spaceship state, smooth orbital kinematics, and exhaust trail particles
- * for Phase 4.
+ * Player spaceship state, orbital movement physics, responsive steering,
+ * boundary clamping, and exhaust trail particles for Phase 5.
  */
 export function createPlayerShip(initialAngle = -Math.PI * 0.5) {
   return {
     angle: initialAngle,
     heading: initialAngle + Math.PI * 0.5, // Tangent clockwise direction
-    speed: 1.1,
-    laneOffset: 0, // -1 (inner) to +1 (outer), 0 = centerline
+    speed: 0.7, // Current angular velocity (rad/s)
+    minSpeed: 0.25, // Minimum forward orbital drift so the ship stays on course
+    maxSpeed: 2.2, // Updated dynamically per track
+    laneOffset: 0, // Clamped strictly to [-1, +1] inside playable track bounds
+    laneVelocity: 0,
     bank: 0, // Visual roll/tilt animation
     bobPhase: 0,
-    thrusterPower: 1,
+    thrusterPower: 0.8,
     trail: [],
     sparks: [],
     sparkTimer: 0,
@@ -28,61 +31,102 @@ function angleDiff(from, to) {
 }
 
 /**
- * Advances the player spaceship animation, smooth rotation, and exhaust trail.
+ * Advances the player spaceship using smooth acceleration, deceleration,
+ * responsive radial steering, and strict circular boundary clamping.
+ *
  * @param {object} ship
  * @param {object} track
+ * @param {{ throttle: number, steer: number }} input
  * @param {number} dt
  */
-export function updatePlayerShip(ship, track, dt) {
-  // Smooth speed transition when switching tracks
-  const speedLerp = 1 - Math.exp(-5 * dt);
-  ship.speed += (track.shipSpeed - ship.speed) * speedLerp;
+export function updatePlayerShip(ship, track, input, dt) {
+  // Track-scaled top speed and acceleration
+  const cruiseSpeed = track.shipSpeed * 0.78;
+  ship.maxSpeed = track.shipSpeed * 1.95;
+  const accelRate = 2.6;
+  const brakeRate = 3.2;
+  const coastDrag = 1.45;
 
-  // Advance around the circular orbit
+  // 1. Smooth acceleration / deceleration / coasting
+  if (input.throttle > 0) {
+    ship.speed += accelRate * dt;
+  } else if (input.throttle < 0) {
+    ship.speed -= brakeRate * dt;
+  } else {
+    // Smoothly settle toward cruise speed when coasting
+    const dragFactor = 1 - Math.exp(-coastDrag * dt);
+    ship.speed += (cruiseSpeed - ship.speed) * dragFactor;
+  }
+
+  ship.speed = Math.max(ship.minSpeed, Math.min(ship.maxSpeed, ship.speed));
+
+  // 2. Advance along the circular orbital path
   ship.angle = (ship.angle + ship.speed * dt) % (Math.PI * 2);
 
-  // Subtle hover/bobbing oscillation along the lane
-  ship.bobPhase += dt * 3.4;
-  const targetLaneOffset = Math.sin(ship.bobPhase * 0.7) * 0.08;
-  ship.laneOffset += (targetLaneOffset - ship.laneOffset) * (1 - Math.exp(-6 * dt));
+  // 3. Responsive radial steering between inner (-1) and outer (+1) boundaries
+  const steerAccel = 9.5;
+  const lateralDamping = 7.5;
 
-  // Smoothly align ship heading to its exact movement tangent
-  const targetHeading = ship.angle + Math.PI * 0.5;
-  const headingLerp = 1 - Math.exp(-14 * dt);
+  if (input.steer !== 0) {
+    ship.laneVelocity += input.steer * steerAccel * dt;
+  }
+  const damp = Math.exp(-lateralDamping * dt);
+  ship.laneVelocity *= damp;
+  ship.laneOffset += ship.laneVelocity * dt;
+
+  // Strictly prevent movement outside the playable racing area
+  if (ship.laneOffset < -1) {
+    ship.laneOffset = -1;
+    ship.laneVelocity = Math.max(0, ship.laneVelocity);
+  } else if (ship.laneOffset > 1) {
+    ship.laneOffset = 1;
+    ship.laneVelocity = Math.min(0, ship.laneVelocity);
+  }
+
+  // 4. Smoothly align ship heading to movement tangent + slight steering yaw
+  const steerYaw = ship.laneVelocity * 0.16;
+  const targetHeading = ship.angle + Math.PI * 0.5 + steerYaw;
+  const headingLerp = 1 - Math.exp(-16 * dt);
   ship.heading += angleDiff(ship.heading, targetHeading) * headingLerp;
 
-  // Subtle banking animation tied to lateral drift
-  const targetBank = Math.cos(ship.bobPhase * 0.7) * 0.14;
-  ship.bank += (targetBank - ship.bank) * (1 - Math.exp(-8 * dt));
+  // Banking tilt responds immediately to steering
+  const targetBank = Math.max(-0.35, Math.min(0.35, ship.laneVelocity * 0.28));
+  ship.bank += (targetBank - ship.bank) * (1 - Math.exp(-12 * dt));
 
-  // Dynamic thruster pulse
-  ship.thrusterPower = 0.85 + 0.15 * Math.sin(ship.bobPhase * 9.5);
+  // 5. Dynamic thruster power tied to throttle & speed
+  ship.bobPhase += dt * 3.4;
+  const speedRatio = (ship.speed - ship.minSpeed) / Math.max(0.01, ship.maxSpeed - ship.minSpeed);
+  const targetPower =
+    input.throttle > 0 ? 1.25 : input.throttle < 0 ? 0.35 : 0.65 + speedRatio * 0.35;
+  const flicker = 0.92 + 0.08 * Math.sin(ship.bobPhase * 10.5);
+  ship.thrusterPower += (targetPower * flicker - ship.thrusterPower) * (1 - Math.exp(-14 * dt));
 
-  // Record orbital wake trail (angle + laneOffset + age)
+  // 6. Record orbital wake trail
   ship.trail.push({
     angle: ship.angle,
     laneOffset: ship.laneOffset,
     life: 1,
   });
-  if (ship.trail.length > 26) {
+  if (ship.trail.length > 28) {
     ship.trail.shift();
   }
   for (let i = ship.trail.length - 1; i >= 0; i -= 1) {
-    ship.trail[i].life -= dt * 2.1;
+    ship.trail[i].life -= dt * (1.8 + speedRatio * 1.1);
     if (ship.trail[i].life <= 0) {
       ship.trail.splice(i, 1);
     }
   }
 
-  // Emit glowing exhaust sparks behind the ship
+  // 7. Emit glowing exhaust sparks behind the ship
   ship.sparkTimer += dt;
-  if (ship.sparkTimer >= 0.025) {
+  const sparkInterval = input.throttle > 0 ? 0.016 : 0.032;
+  if (ship.sparkTimer >= sparkInterval) {
     ship.sparkTimer = 0;
     ship.sparks.push({
       angle: ship.angle - 0.035,
       laneOffset: ship.laneOffset + (Math.random() - 0.5) * 0.12,
       drift: (Math.random() - 0.5) * 0.35,
-      size: 1.5 + Math.random() * 2.2,
+      size: (1.5 + Math.random() * 2.2) * (input.throttle > 0 ? 1.15 : 0.9),
       life: 1,
     });
   }

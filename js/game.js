@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { createEnvironment, updateEnvironment } from './environment.js';
+import { InputController } from './input.js';
 import { Renderer } from './renderer.js';
 import { createPlayerShip, updatePlayerShip } from './ship.js';
 import { getTrackLevel } from './tracks.js';
@@ -7,10 +8,11 @@ import { getTrackLevel } from './tracks.js';
 export class Game {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ fpsEl?: HTMLElement|null, stateEl?: HTMLElement|null, trackEl?: HTMLElement|null }} hud
+   * @param {{ fpsEl?: HTMLElement|null, stateEl?: HTMLElement|null, trackEl?: HTMLElement|null, speedEl?: HTMLElement|null }} hud
    */
   constructor(canvas, hud = {}) {
     this.renderer = new Renderer(canvas);
+    this.input = new InputController();
     this.hud = hud;
 
     this.rafId = null;
@@ -49,6 +51,7 @@ export class Game {
   start() {
     if (this.isRunning) return;
     this.isRunning = true;
+    this.input.attach();
     this.lastTimestamp = performance.now();
     this.updateStateReadout('RUNNING');
     this.rafId = requestAnimationFrame(this.loop);
@@ -57,6 +60,7 @@ export class Game {
   stop() {
     if (!this.isRunning) return;
     this.isRunning = false;
+    this.input.detach();
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -93,8 +97,10 @@ export class Game {
    */
   update(dt) {
     this.state.time += dt;
-    updatePlayerShip(this.state.ship, this.state.track, dt);
+    const inputState = this.input.getState();
+    updatePlayerShip(this.state.ship, this.state.track, inputState, dt);
     updateEnvironment(this.state.env, dt);
+    this.updateSpeedReadout();
   }
 
   trackFps(rawDt) {
@@ -120,6 +126,13 @@ export class Game {
     if (this.hud.trackEl) {
       const { id, name, subtitle } = this.state.track;
       this.hud.trackEl.textContent = `TRACK ${id}/5 · ${name.toUpperCase()} (${subtitle})`;
+    }
+  }
+
+  updateSpeedReadout() {
+    if (this.hud.speedEl) {
+      const pct = Math.round((this.state.ship.speed / this.state.ship.maxSpeed) * 100);
+      this.hud.speedEl.textContent = `SPEED: ${pct}%`;
     }
   }
 }

@@ -4,13 +4,14 @@ const canvas = document.getElementById('game-canvas');
 const fpsEl = document.getElementById('fps-readout');
 const stateEl = document.getElementById('state-readout');
 const trackEl = document.getElementById('track-readout');
+const speedEl = document.getElementById('speed-readout');
 const levelButtons = Array.from(document.querySelectorAll('[data-level]'));
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error('Orbital Racer: Could not find #game-canvas element.');
 }
 
-const game = new Game(canvas, { fpsEl, stateEl, trackEl });
+const game = new Game(canvas, { fpsEl, stateEl, trackEl, speedEl });
 
 function selectLevel(levelId) {
   game.setLevel(levelId);
