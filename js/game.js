@@ -131,8 +131,10 @@ export class Game {
 
   updateSpeedReadout() {
     if (this.hud.speedEl) {
-      const pct = Math.round((this.state.ship.speed / this.state.ship.maxSpeed) * 100);
-      this.hud.speedEl.textContent = `SPEED: ${pct}%`;
+      const { ship } = this.state;
+      const pct = Math.round((ship.speed / ship.maxSpeed) * 100);
+      const mode = ship.isBoosting ? 'BOOST' : ship.isBraking ? 'BRAKE' : 'GLIDE';
+      this.hud.speedEl.textContent = `SPEED: ${pct}% [${mode}]`;
     }
   }
 }
