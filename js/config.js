@@ -38,9 +38,6 @@ export const CONFIG = {
   },
 
   ORBIT: {
-    radiusRatio: 0.29, // Relative to min(viewportWidth, viewportHeight)
-    trackWidthRatio: 0.055,
-    shipAngularSpeed: 1.15, // Radians per second
     shipSize: 12,
     planetRadiusRatio: 0.068,
   },

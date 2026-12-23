@@ -1,11 +1,12 @@
 import { CONFIG } from './config.js';
 import { createEnvironment, updateEnvironment } from './environment.js';
 import { Renderer } from './renderer.js';
+import { getTrackLevel } from './tracks.js';
 
 export class Game {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ fpsEl?: HTMLElement|null, stateEl?: HTMLElement|null }} hud
+   * @param {{ fpsEl?: HTMLElement|null, stateEl?: HTMLElement|null, trackEl?: HTMLElement|null }} hud
    */
   constructor(canvas, hud = {}) {
     this.renderer = new Renderer(canvas);
@@ -20,13 +21,28 @@ export class Game {
     this.fpsTimer = 0;
 
     // Game state
+    const initialTrack = getTrackLevel(1);
     this.state = {
       time: 0,
       shipAngle: -Math.PI * 0.5,
+      track: initialTrack,
       env: createEnvironment(),
     };
 
+    this.updateTrackReadout();
     this.loop = this.loop.bind(this);
+  }
+
+  /**
+   * Switches to a track level (1..5).
+   * @param {number} levelId
+   */
+  setLevel(levelId) {
+    this.state.track = getTrackLevel(levelId);
+    this.updateTrackReadout();
+    if (!this.isRunning) {
+      this.renderer.render(this.state);
+    }
   }
 
   start() {
@@ -77,7 +93,7 @@ export class Game {
   update(dt) {
     this.state.time += dt;
     this.state.shipAngle =
-      (this.state.shipAngle + CONFIG.ORBIT.shipAngularSpeed * dt) % (Math.PI * 2);
+      (this.state.shipAngle + this.state.track.shipSpeed * dt) % (Math.PI * 2);
     updateEnvironment(this.state.env, dt);
   }
 
@@ -97,6 +113,13 @@ export class Game {
   updateStateReadout(label) {
     if (this.hud.stateEl) {
       this.hud.stateEl.textContent = `STATE: ${label}`;
+    }
+  }
+
+  updateTrackReadout() {
+    if (this.hud.trackEl) {
+      const { id, name, subtitle } = this.state.track;
+      this.hud.trackEl.textContent = `TRACK ${id}/5 · ${name.toUpperCase()} (${subtitle})`;
     }
   }
 }

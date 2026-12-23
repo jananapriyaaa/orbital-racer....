@@ -10,11 +10,21 @@
   <main class="game-shell">
     <canvas id="game-canvas" aria-label="Orbital Racer game canvas"></canvas>
     <div class="hud-overlay">
-      <div class="title-block">
-        <h1>ORBITAL RACER</h1>
-        <p class="subtitle">Phase 2 &middot; Deep Space Environment</p>
+      <div class="hud-top">
+        <div class="title-block">
+          <h1>ORBITAL RACER</h1>
+          <p class="subtitle">Phase 3 &middot; Orbital Tracks</p>
+        </div>
+        <div class="level-switcher" role="group" aria-label="Select track level">
+          <button type="button" class="level-btn is-active" data-level="1" aria-pressed="true">1</button>
+          <button type="button" class="level-btn" data-level="2" aria-pressed="false">2</button>
+          <button type="button" class="level-btn" data-level="3" aria-pressed="false">3</button>
+          <button type="button" class="level-btn" data-level="4" aria-pressed="false">4</button>
+          <button type="button" class="level-btn" data-level="5" aria-pressed="false">5</button>
+        </div>
       </div>
       <div class="status-bar" aria-live="polite">
+        <span id="track-readout">TRACK 1/5 &middot; SOLAR DAWN</span>
         <span id="fps-readout">FPS: --</span>
         <span id="state-readout">STATE: RUNNING</span>
       </div>

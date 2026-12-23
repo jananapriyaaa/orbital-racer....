@@ -34,10 +34,10 @@ export class Renderer {
     const cx = this.width * 0.5;
     const cy = this.height * 0.5;
     const minDim = Math.min(this.width, this.height);
-    const orbitRadius = minDim * CONFIG.ORBIT.radiusRatio;
-    const trackWidth = Math.max(18, minDim * CONFIG.ORBIT.trackWidthRatio);
+    const { env, time, track } = state;
+    const orbitRadius = minDim * track.radiusRatio;
+    const trackWidth = Math.max(24, minDim * track.trackWidthRatio);
     const planetRadius = minDim * CONFIG.ORBIT.planetRadiusRatio;
-    const { env, time } = state;
 
     this.drawBackground(ctx, cx, cy, Math.max(this.width, this.height) * 0.78);
     this.drawNebulas(ctx, env.nebulas, time);
@@ -49,10 +49,10 @@ export class Renderer {
     // Subtle vignette framing to push the background back and spotlight the track
     this.drawTrackSpotlight(ctx, cx, cy, orbitRadius + trackWidth * 2.2);
 
-    // Main focal layer: futuristic orbital racing track, beacons, start gate, central star
-    this.drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, time);
-    this.drawCentralStar(ctx, cx, cy, planetRadius, time);
-    this.drawPreviewShip(ctx, cx, cy, orbitRadius, state.shipAngle);
+    // Main focal layer: futuristic orbital racing track, lane markings, arrows, start/finish gate
+    this.drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, track, time);
+    this.drawCentralStar(ctx, cx, cy, planetRadius, track, time);
+    this.drawPreviewShip(ctx, cx, cy, orbitRadius, state.shipAngle, track);
   }
 
   drawBackground(ctx, cx, cy, radius) {
@@ -250,15 +250,16 @@ export class Renderer {
     ctx.fillRect(0, 0, this.width, this.height);
   }
 
-  drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, time) {
+  drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, track, time) {
     const innerR = orbitRadius - trackWidth * 0.5;
     const outerR = orbitRadius + trackWidth * 0.5;
+    const { colors } = track;
 
     ctx.save();
 
     // Decorative outer telemetry ring
-    ctx.strokeStyle = CONFIG.COLORS.orbitGuide;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = colors.outerEdge;
+    ctx.lineWidth = 1.2;
     ctx.setLineDash([4, 10]);
     ctx.beginPath();
     ctx.arc(cx, cy, outerR + 22, 0, Math.PI * 2);
@@ -266,17 +267,27 @@ export class Renderer {
     ctx.setLineDash([]);
 
     // Translucent track surface band
-    ctx.strokeStyle = 'rgba(14, 34, 68, 0.62)';
+    ctx.strokeStyle = colors.surface;
     ctx.lineWidth = trackWidth;
     ctx.beginPath();
     ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Subtle energy rails (inner & outer borders)
-    ctx.strokeStyle = CONFIG.COLORS.orbitTrackCore;
-    ctx.lineWidth = 2;
-    ctx.shadowColor = CONFIG.COLORS.orbitTrackCore;
-    ctx.shadowBlur = 10;
+    // Subtle inner shoulder glow band for crisp boundary separation
+    ctx.strokeStyle = colors.outerEdge;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR + 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR - 3, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Futuristic glowing inner & outer track boundaries
+    ctx.strokeStyle = colors.rail;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = colors.railGlow;
+    ctx.shadowBlur = 12;
     ctx.beginPath();
     ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
     ctx.stroke();
@@ -285,58 +296,122 @@ export class Renderer {
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Animated dashed centerline
-    ctx.strokeStyle = 'rgba(160, 244, 255, 0.48)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([16, 18]);
-    ctx.lineDashOffset = -time * 28;
-    ctx.beginPath();
-    ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
-    ctx.stroke();
+    // Futuristic lane markings (divides track into `track.lanes` smooth lanes)
+    ctx.strokeStyle = colors.laneLine;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash(track.centerDash);
+    ctx.lineDashOffset = -time * track.dashSpeed;
+    for (let lane = 1; lane < track.lanes; lane += 1) {
+      const laneRadius = innerR + (trackWidth * lane) / track.lanes;
+      ctx.beginPath();
+      ctx.arc(cx, cy, laneRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.setLineDash([]);
 
-    // Futuristic orbital beacons placed evenly around the track
-    const beaconCount = CONFIG.ENVIRONMENT.TRACK_BEACON_COUNT;
+    // Directional chevron arrows around the track (clockwise racing direction)
+    this.drawDirectionArrows(ctx, cx, cy, orbitRadius, trackWidth, track, time);
+
+    // Futuristic orbital beacons placed evenly around the outer perimeter
+    const beaconCount = track.beaconCount;
     for (let i = 0; i < beaconCount; i += 1) {
       const angle = (i / beaconCount) * Math.PI * 2;
       const bx = cx + Math.cos(angle) * (outerR + 10);
       const by = cy + Math.sin(angle) * (outerR + 10);
-      const pulse = 0.5 + 0.5 * Math.sin(time * 3.2 - i * 0.7);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3.4 - i * 0.65);
 
-      ctx.fillStyle = pulse > 0.7 ? CONFIG.COLORS.beaconPulse : CONFIG.COLORS.beaconIdle;
+      ctx.fillStyle = pulse > 0.7 ? colors.beaconPulse : colors.beaconIdle;
       ctx.beginPath();
       ctx.arc(bx, by, 2 + pulse * 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Start / finish gate marker at top (-PI/2)
-    const gateAngle = -Math.PI * 0.5;
-    const gx1 = cx + Math.cos(gateAngle) * (innerR - 6);
-    const gy1 = cy + Math.sin(gateAngle) * (innerR - 6);
-    const gx2 = cx + Math.cos(gateAngle) * (outerR + 6);
-    const gy2 = cy + Math.sin(gateAngle) * (outerR + 6);
-
-    ctx.strokeStyle = CONFIG.COLORS.startGate;
-    ctx.lineWidth = 4;
-    ctx.shadowColor = CONFIG.COLORS.startGate;
-    ctx.shadowBlur = 12;
-    ctx.beginPath();
-    ctx.moveTo(gx1, gy1);
-    ctx.lineTo(gx2, gy2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
+    // Starting and finishing line gate at top (-PI/2)
+    this.drawStartFinishGate(ctx, cx, cy, innerR, outerR, track);
 
     ctx.restore();
   }
 
-  drawCentralStar(ctx, cx, cy, radius, time) {
+  drawDirectionArrows(ctx, cx, cy, orbitRadius, trackWidth, track, time) {
+    const arrowCount = track.arrowCount;
+    const size = Math.max(6, Math.min(12, trackWidth * 0.22));
+    const chevronColor = track.colors.arrow;
+
+    ctx.save();
+    ctx.strokeStyle = chevronColor;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < arrowCount; i += 1) {
+      const baseAngle = (i / arrowCount) * Math.PI * 2 + 0.16;
+      const pulse = 0.45 + 0.55 * Math.sin(time * 4 - i * 0.9);
+      const x = cx + Math.cos(baseAngle) * orbitRadius;
+      const y = cy + Math.sin(baseAngle) * orbitRadius;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(baseAngle + Math.PI * 0.5); // Tangent clockwise
+      ctx.globalAlpha = 0.35 + pulse * 0.55;
+
+      // Double chevron
+      for (const offset of [-size * 0.45, size * 0.45]) {
+        ctx.beginPath();
+        ctx.moveTo(offset - size * 0.45, -size * 0.55);
+        ctx.lineTo(offset + size * 0.35, 0);
+        ctx.lineTo(offset - size * 0.45, size * 0.55);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  drawStartFinishGate(ctx, cx, cy, innerR, outerR, track) {
+    const gateAngle = -Math.PI * 0.5;
+    const trackWidth = outerR - innerR;
+    const blocks = 6;
+    const blockHeight = trackWidth / blocks;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(gateAngle);
+
+    // Subtle checkered start/finish strip
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < blocks; col += 1) {
+        const isPrimary = (row + col) % 2 === 0;
+        ctx.fillStyle = isPrimary ? track.colors.startLine : track.colors.finishAccent;
+        ctx.globalAlpha = isPrimary ? 0.95 : 0.85;
+        const x = innerR + col * blockHeight;
+        const y = -6 + row * 6;
+        ctx.fillRect(x, y, blockHeight, 6);
+      }
+    }
+
+    // Outer & inner glowing gate pylons
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = track.colors.startLine;
+    ctx.shadowColor = track.colors.startLine;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(innerR - 5, 0, 4, 0, Math.PI * 2);
+    ctx.arc(outerR + 5, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawCentralStar(ctx, cx, cy, radius, track, time) {
     const pulse = 1 + 0.05 * Math.sin(time * 2.1);
+    const { colors } = track;
 
     // Outer corona glow
     const glow = ctx.createRadialGradient(cx, cy, radius * 0.4, cx, cy, radius * 2.7 * pulse);
-    glow.addColorStop(0, CONFIG.COLORS.planetGlow);
-    glow.addColorStop(0.55, 'rgba(255, 122, 24, 0.08)');
-    glow.addColorStop(1, 'rgba(255, 190, 59, 0)');
+    glow.addColorStop(0, colors.starGlow);
+    glow.addColorStop(0.55, 'rgba(255, 255, 255, 0.05)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(cx, cy, radius * 2.7 * pulse, 0, Math.PI * 2);
@@ -346,7 +421,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(time * 0.25);
-    ctx.strokeStyle = 'rgba(255, 210, 120, 0.28)';
+    ctx.strokeStyle = colors.ring;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([12, 10]);
     ctx.beginPath();
@@ -363,23 +438,23 @@ export class Renderer {
       cy,
       radius
     );
-    body.addColorStop(0, '#fff7cf');
-    body.addColorStop(0.55, CONFIG.COLORS.planetCore);
-    body.addColorStop(1, CONFIG.COLORS.planetRim);
+    body.addColorStop(0, colors.starInner);
+    body.addColorStop(0.55, colors.starCore);
+    body.addColorStop(1, colors.starRim);
     ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  drawPreviewShip(ctx, cx, cy, orbitRadius, angle) {
+  drawPreviewShip(ctx, cx, cy, orbitRadius, angle, track) {
     ctx.save();
 
     // Glowing trailing arc
-    ctx.strokeStyle = CONFIG.COLORS.shipTrail;
+    ctx.strokeStyle = track.colors.railGlow;
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
-    ctx.shadowColor = CONFIG.COLORS.shipBody;
+    ctx.shadowColor = track.colors.rail;
     ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.arc(cx, cy, orbitRadius, angle - 0.42, angle);
@@ -393,8 +468,8 @@ export class Renderer {
     ctx.translate(x, y);
     ctx.rotate(angle + Math.PI * 0.5);
 
-    ctx.fillStyle = CONFIG.COLORS.shipBody;
-    ctx.shadowColor = CONFIG.COLORS.shipBody;
+    ctx.fillStyle = track.colors.rail;
+    ctx.shadowColor = track.colors.rail;
     ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.moveTo(size * 1.3, 0);
