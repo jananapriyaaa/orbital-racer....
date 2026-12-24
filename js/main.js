@@ -73,6 +73,7 @@ function syncLevelButtons(activeLevelId, unlockedLevel) {
 
 function showMainMenu() {
   game.stop();
+  game.renderer.render(game.state);
   syncPauseButton();
   if (pauseModal) pauseModal.hidden = true;
   if (raceModal) raceModal.hidden = true;
