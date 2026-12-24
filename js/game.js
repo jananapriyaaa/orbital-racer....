@@ -61,10 +61,11 @@ export class Game {
 
   createRaceState(track = this.state?.track) {
     const totalLaps = track?.totalLaps || TOTAL_LAPS;
+    const timeLimit = track?.timeLimit || 90;
     return {
       score: 0,
       timer: 0,
-      timeLimit: track?.timeLimit || (track?.id === 1 ? 120 : 85 + (track?.id || 1) * 5),
+      timeLimit,
       lap: 1,
       totalLaps,
       lapProgress: 0, // 0..1 within current lap
@@ -305,11 +306,11 @@ export class Game {
 
     race.timer += dt;
 
-    // Game-over condition if race time limit expires
+    // Game-over condition: time limit expired before completing required laps
     if (race.timer >= race.timeLimit) {
+      race.timer = race.timeLimit;
       race.failed = true;
       this.audio.playCollision(true);
-      this.audio.updateEngine(0, false, false, false);
       if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state, this.progression);
       return;
     }
@@ -443,7 +444,8 @@ export class Game {
       this.hud.scoreEl.textContent = Math.floor(race.score).toLocaleString();
     }
     if (this.hud.timerEl) {
-      this.hud.timerEl.textContent = this.formatTimer(race.timer);
+      const remaining = Math.max(0, race.timeLimit - race.timer);
+      this.hud.timerEl.textContent = this.formatTimer(remaining);
     }
     if (this.hud.lapEl) {
       this.hud.lapEl.textContent = `${race.lap} / ${race.totalLaps}`;

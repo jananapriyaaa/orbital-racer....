@@ -37,7 +37,6 @@
         </div>
 
         <div class="hud-actions">
-          <button type="button" class="action-btn" id="menu-btn">MENU</button>
           <button type="button" class="action-btn" id="sound-btn" aria-pressed="true">SFX ON</button>
           <button type="button" class="action-btn" id="pause-btn" aria-pressed="false">PAUSE</button>
           <button type="button" class="action-btn" id="reset-btn">RESET</button>
@@ -70,28 +69,45 @@
           </div>
           <div class="modal-actions">
             <button type="button" class="action-btn is-active" id="modal-next-btn">NEXT LEVEL</button>
-            <button type="button" class="action-btn" id="modal-replay-btn">REPLAY</button>
+            <button type="button" class="action-btn" id="modal-replay-btn">RESTART</button>
             <button type="button" class="action-btn" id="modal-menu-btn">MENU</button>
           </div>
         </div>
       </div>
 
-      <!-- Main Menu Overlay -->
-      <div class="race-modal" id="main-menu">
-        <div class="race-modal-card menu-card">
-          <p class="modal-kicker">SINGLE-SCREEN ORBITAL RACING</p>
-          <h2 class="modal-title menu-title">ORBITAL RACER</h2>
-          <p class="menu-desc">Master momentum, dodge moving hazards, and conquer all 5 orbits.</p>
+      <!-- Pause Overlay -->
+      <div class="race-modal" id="pause-modal" hidden>
+        <div class="race-modal-card">
+          <p class="modal-kicker">RACE PAUSED</p>
+          <h2 class="modal-title">PAUSED</h2>
           <div class="modal-actions">
-            <button type="button" class="action-btn is-active" id="play-btn">PLAY</button>
+            <button type="button" class="action-btn is-active" id="resume-btn">RESUME</button>
+            <button type="button" class="action-btn" id="pause-restart-btn">RESTART</button>
+            <button type="button" class="action-btn" id="pause-menu-btn">MENU</button>
           </div>
-          <div class="menu-levels" role="group" aria-label="Menu level selection">
-            <button type="button" class="level-btn is-active" data-menu-level="1">1</button>
-            <button type="button" class="level-btn is-locked" data-menu-level="2" disabled>2</button>
-            <button type="button" class="level-btn is-locked" data-menu-level="3" disabled>3</button>
-            <button type="button" class="level-btn is-locked" data-menu-level="4" disabled>4</button>
-            <button type="button" class="level-btn is-locked" data-menu-level="5" disabled>5</button>
+        </div>
+      </div>
+
+      <!-- Main Menu Overlay -->
+      <div class="race-modal main-menu" id="main-menu">
+        <div class="race-modal-card menu-card">
+          <p class="modal-kicker">FUTURISTIC ORBITAL RACING</p>
+          <h2 class="menu-title">ORBITAL RACER</h2>
+          <p class="menu-desc">Master momentum, dodge space hazards, and conquer all five orbital tracks before time runs out.</p>
+          <div class="menu-actions">
+            <button type="button" class="action-btn is-active menu-play-btn" id="menu-play-btn">PLAY</button>
           </div>
+          <div class="menu-levels" role="group" aria-label="Select starting level">
+            <span class="hud-label">LEVEL SELECT</span>
+            <div class="menu-level-row">
+              <button type="button" class="level-btn is-active" data-menu-level="1">1</button>
+              <button type="button" class="level-btn" data-menu-level="2">2</button>
+              <button type="button" class="level-btn" data-menu-level="3">3</button>
+              <button type="button" class="level-btn" data-menu-level="4">4</button>
+              <button type="button" class="level-btn" data-menu-level="5">5</button>
+            </div>
+          </div>
+          <p class="menu-controls">WASD / Arrows: Drive &amp; Steer &middot; P: Pause &middot; R: Restart &middot; M: Mute</p>
         </div>
       </div>
 
