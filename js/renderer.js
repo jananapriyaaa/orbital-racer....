@@ -495,16 +495,31 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // 2. Exhaust sparks
+    // 2. Exhaust sparks & acceleration burst particles
     for (const spark of ship.sparks) {
       const sr = orbitRadius + spark.laneOffset * laneHalf;
       const sx = cx + Math.cos(spark.angle) * sr;
       const sy = cy + Math.sin(spark.angle) * sr;
-      ctx.globalAlpha = Math.max(0, spark.life * 0.85);
-      ctx.fillStyle = spark.life > 0.5 ? '#c8fbff' : track.colors.rail;
+      ctx.globalAlpha = Math.max(0, spark.life * 0.9);
+      ctx.fillStyle = spark.color || (spark.life > 0.5 ? '#c8fbff' : track.colors.rail);
       ctx.beginPath();
       ctx.arc(sx, sy, spark.size * spark.life, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 2b. High-speed outer slipstream motion trail arcs
+    if (ship.speedRatio > 0.55) {
+      const intensity = (ship.speedRatio - 0.55) / 0.45;
+      ctx.strokeStyle = 'rgba(125, 244, 255, 0.55)';
+      ctx.lineCap = 'round';
+      for (const sideOffset of [-size * 0.72, size * 0.72]) {
+        const sr = shipRadius + sideOffset;
+        ctx.globalAlpha = intensity * 0.45;
+        ctx.lineWidth = 1.5 + intensity * 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, sr, ship.angle - (0.28 + intensity * 0.35), ship.angle - 0.03);
+        ctx.stroke();
+      }
     }
 
     ctx.globalAlpha = 1;
@@ -531,7 +546,16 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // 4. Twin glowing engine exhaust flames
+    // 4. Twin glowing engine exhaust flames + dynamic engine glow halo
+    const engineHaloR = size * (0.85 + 0.55 * ship.thrusterPower);
+    const engineHalo = ctx.createRadialGradient(-size * 0.7, 0, 1, -size * 0.7, 0, engineHaloR);
+    engineHalo.addColorStop(0, `rgba(56, 232, 255, ${0.28 + 0.22 * ship.speedRatio})`);
+    engineHalo.addColorStop(1, 'rgba(56, 232, 255, 0)');
+    ctx.fillStyle = engineHalo;
+    ctx.beginPath();
+    ctx.arc(-size * 0.7, 0, engineHaloR, 0, Math.PI * 2);
+    ctx.fill();
+
     const flameLen = size * (0.95 + 0.45 * ship.thrusterPower);
     for (const offsetY of [-size * 0.28, size * 0.28]) {
       const flame = ctx.createLinearGradient(-size * 0.72, offsetY, -size * 0.72 - flameLen, offsetY);
@@ -545,6 +569,28 @@ export class Renderer {
       ctx.lineTo(-size * 0.62, offsetY + size * 0.14);
       ctx.closePath();
       ctx.fill();
+    }
+
+    // 4b. Forward retro-brake thrusters when braking
+    if (ship.brakeGlow > 0.04) {
+      const bLen = size * (0.55 + 0.55 * ship.brakeGlow);
+      ctx.globalAlpha = ship.brakeGlow;
+      for (const side of [-1, 1]) {
+        const by = side * size * 0.46;
+        const bx = size * 0.35;
+        const bGrad = ctx.createLinearGradient(bx, by, bx + bLen, by);
+        bGrad.addColorStop(0, '#fff7ed');
+        bGrad.addColorStop(0.4, '#fb923c');
+        bGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx, by - size * 0.1);
+        ctx.lineTo(bx + bLen, by + side * size * 0.06);
+        ctx.lineTo(bx, by + size * 0.1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
 
     // 5. Outer swept delta wings

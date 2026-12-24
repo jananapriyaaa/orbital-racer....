@@ -15,6 +15,8 @@ export function createPlayerShip(initialAngle = -Math.PI * 0.5) {
     bank: 0, // Visual roll/tilt animation
     bobPhase: 0,
     thrusterPower: 0.7,
+    brakeGlow: 0, // 0..1 smooth amber retro-brake visual feedback
+    speedRatio: 0, // 0..1 normalized current speed for motion trails & FX
     isBraking: false,
     isBoosting: false,
     railScrape: 0, // 0..1 intensity when brushing inner/outer rail
@@ -74,6 +76,11 @@ export function updatePlayerShip(ship, track, input, dt) {
   ship.speed = Math.max(ship.minSpeed, Math.min(ship.maxSpeed, ship.speed));
 
   const speedRatio = (ship.speed - ship.minSpeed) / Math.max(0.01, ship.maxSpeed - ship.minSpeed);
+  ship.speedRatio = speedRatio;
+
+  // Smooth braking retro-thruster glow
+  const targetBrakeGlow = ship.isBraking ? 1 : 0;
+  ship.brakeGlow += (targetBrakeGlow - ship.brakeGlow) * (1 - Math.exp(-12 * dt));
 
   // 2. Advance along the circular orbital track
   ship.angle = (ship.angle + ship.speed * dt) % (Math.PI * 2);
@@ -148,16 +155,18 @@ export function updatePlayerShip(ship, track, input, dt) {
     }
   }
 
-  // 8. Exhaust sparks
+  // 8. Exhaust sparks & acceleration burst particles (capped for steady 60 FPS)
   ship.sparkTimer += dt;
-  const sparkInterval = ship.isBoosting ? 0.014 : ship.isBraking ? 0.065 : 0.028;
-  if (ship.sparkTimer >= sparkInterval) {
+  const sparkInterval = ship.isBoosting ? 0.012 : ship.isBraking ? 0.065 : 0.028;
+  if (ship.sparkTimer >= sparkInterval && ship.sparks.length < 48) {
     ship.sparkTimer = 0;
+    const isAccelBurst = ship.isBoosting;
     ship.sparks.push({
-      angle: ship.angle - 0.035,
-      laneOffset: ship.laneOffset + (Math.random() - 0.5) * 0.12,
-      drift: (Math.random() - 0.5) * 0.35,
-      size: (1.5 + Math.random() * 2.2) * (ship.isBoosting ? 1.18 : 0.85),
+      angle: ship.angle - 0.032,
+      laneOffset: ship.laneOffset + (Math.random() - 0.5) * (isAccelBurst ? 0.22 : 0.12),
+      drift: (Math.random() - 0.5) * (isAccelBurst ? 0.55 : 0.35),
+      size: (1.5 + Math.random() * 2.2) * (isAccelBurst ? 1.3 : 0.85),
+      color: isAccelBurst ? (Math.random() < 0.45 ? '#ffffff' : '#38e8ff') : null,
       life: 1,
     });
   }
