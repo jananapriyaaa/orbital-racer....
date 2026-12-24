@@ -282,10 +282,18 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === 'KeyP' || event.code === 'Escape') {
+    if (mainMenu && !mainMenu.hidden) return;
     game.togglePause();
+    if (pauseModal) pauseModal.hidden = game.isRunning;
     syncPauseButton();
   } else if (event.code === 'KeyR') {
+    if (mainMenu && !mainMenu.hidden) return;
+    if (pauseModal) pauseModal.hidden = true;
     game.resetShip();
+    if (!game.isRunning) {
+      game.start();
+      syncPauseButton();
+    }
   } else if (event.code === 'KeyM') {
     game.audio.toggle();
     syncSoundButton();
@@ -299,7 +307,11 @@ window.addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     game.stop();
-  } else {
+  } else if (
+    (!mainMenu || mainMenu.hidden) &&
+    (!pauseModal || pauseModal.hidden) &&
+    (!raceModal || raceModal.hidden)
+  ) {
     game.start();
   }
   syncPauseButton();
