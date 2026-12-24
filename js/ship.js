@@ -18,6 +18,8 @@ export function createPlayerShip(initialAngle = -Math.PI * 0.5) {
     isBraking: false,
     isBoosting: false,
     railScrape: 0, // 0..1 intensity when brushing inner/outer rail
+    hitCooldown: 0, // Seconds of brief cooldown after a collision
+    hitFlash: 0, // 0..1 red/amber shield flash on impact
     trail: [],
     sparks: [],
     sparkTimer: 0,
@@ -90,6 +92,8 @@ export function updatePlayerShip(ship, track, input, dt) {
 
   // 4. Boundary clamping with gentle rebound & rail friction penalty
   ship.railScrape = Math.max(0, ship.railScrape - dt * 4.5);
+  ship.hitCooldown = Math.max(0, ship.hitCooldown - dt);
+  ship.hitFlash = Math.max(0, ship.hitFlash - dt * 2.8);
   if (ship.laneOffset < -1) {
     ship.laneOffset = -1;
     if (ship.laneVelocity < -0.15) {

@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { getHazardMetrics } from './hazards.js';
 
 export class Renderer {
   /**
@@ -34,10 +35,16 @@ export class Renderer {
     const cx = this.width * 0.5;
     const cy = this.height * 0.5;
     const minDim = Math.min(this.width, this.height);
-    const { env, time, track } = state;
+    const { env, time, track, hazards, impacts, shake } = state;
     const orbitRadius = minDim * track.radiusRatio;
     const trackWidth = Math.max(24, minDim * track.trackWidthRatio);
     const planetRadius = minDim * CONFIG.ORBIT.planetRadiusRatio;
+
+    ctx.save();
+    if (shake > 0.01) {
+      const mag = shake * 6;
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
 
     this.drawBackground(ctx, cx, cy, Math.max(this.width, this.height) * 0.78);
     this.drawNebulas(ctx, env.nebulas, time);
@@ -52,7 +59,11 @@ export class Renderer {
     // Main focal layer: futuristic orbital racing track, lane markings, arrows, start/finish gate
     this.drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, track, time);
     this.drawCentralStar(ctx, cx, cy, planetRadius, track, time);
+    this.drawHazards(ctx, cx, cy, orbitRadius, trackWidth, hazards);
     this.drawPlayerShip(ctx, cx, cy, orbitRadius, trackWidth, state.ship, track, time);
+    this.drawImpactParticles(ctx, impacts);
+
+    ctx.restore();
   }
 
   drawBackground(ctx, cx, cy, radius) {
@@ -504,12 +515,21 @@ export class Renderer {
 
     // Subtle targeting halo underneath for instant visual distinction
     const halo = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.9);
-    halo.addColorStop(0, 'rgba(56, 232, 255, 0.28)');
+    halo.addColorStop(0, ship.hitFlash > 0.05 ? `rgba(251, 113, 133, ${0.45 * ship.hitFlash})` : 'rgba(56, 232, 255, 0.28)');
     halo.addColorStop(1, 'rgba(56, 232, 255, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(0, 0, size * 1.9, 0, Math.PI * 2);
     ctx.fill();
+
+    // Collision shield flash ring
+    if (ship.hitFlash > 0.05) {
+      ctx.strokeStyle = `rgba(251, 113, 133, ${ship.hitFlash})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * (1.25 + (1 - ship.hitFlash) * 0.65), 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // 4. Twin glowing engine exhaust flames
     const flameLen = size * (0.95 + 0.45 * ship.thrusterPower);
@@ -604,6 +624,88 @@ export class Renderer {
     ctx.arc(-size * 0.62, size * 0.28, size * 0.12, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.restore();
+  }
+
+  drawHazards(ctx, cx, cy, orbitRadius, trackWidth, hazards) {
+    if (!hazards || hazards.length === 0) return;
+
+    for (const h of hazards) {
+      const { x, y, radius } = getHazardMetrics(h, cx, cy, orbitRadius, trackWidth);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(h.rotation);
+
+      if (h.kind === 'asteroid') {
+        const baseColor = h.hitFlash > 0.1 ? '#ffbe3b' : '#7b879e';
+        const rimColor = h.hitFlash > 0.1 ? '#fff7d6' : '#cbd5e1';
+
+        ctx.fillStyle = baseColor;
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        const sides = 7;
+        for (let i = 0; i < sides; i += 1) {
+          const a = (i / sides) * Math.PI * 2;
+          const jag = 0.8 + ((i * 37) % 10) * 0.032;
+          const px = Math.cos(a) * radius * jag;
+          const py = Math.sin(a) * radius * jag;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Crater detail
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.beginPath();
+        ctx.arc(-radius * 0.22, -radius * 0.15, radius * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Pulsing energy drone hazard
+        const pulse = 0.85 + 0.15 * Math.sin(h.pulsePhase);
+        const coreColor = h.hitFlash > 0.1 ? '#ffffff' : '#fb7185';
+
+        ctx.shadowColor = '#fb7185';
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = 'rgba(136, 19, 55, 0.85)';
+
+        // Rotating diamond body
+        ctx.beginPath();
+        ctx.moveTo(0, -radius * 1.05);
+        ctx.lineTo(radius * 0.95, 0);
+        ctx.lineTo(0, radius * 1.05);
+        ctx.lineTo(-radius * 0.95, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = coreColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.34 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.restore();
+    }
+  }
+
+  drawImpactParticles(ctx, impacts) {
+    if (!impacts || impacts.length === 0) return;
+
+    ctx.save();
+    for (const p of impacts) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }

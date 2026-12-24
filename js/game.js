@@ -1,5 +1,11 @@
 import { CONFIG } from './config.js';
 import { createEnvironment, updateEnvironment } from './environment.js';
+import {
+  createHazards,
+  createImpactParticles,
+  resolveHazardCollisions,
+  updateHazards,
+} from './hazards.js';
 import { InputController } from './input.js';
 import { Renderer } from './renderer.js';
 import { createPlayerShip, updatePlayerShip } from './ship.js';
@@ -29,6 +35,9 @@ export class Game {
       time: 0,
       ship: createPlayerShip(-Math.PI * 0.5),
       track: initialTrack,
+      hazards: createHazards(initialTrack.id),
+      impacts: [],
+      shake: 0,
       env: createEnvironment(),
     };
 
@@ -42,6 +51,9 @@ export class Game {
    */
   setLevel(levelId) {
     this.state.track = getTrackLevel(levelId);
+    this.state.hazards = createHazards(this.state.track.id);
+    this.state.impacts = [];
+    this.state.shake = 0;
     this.updateTrackReadout();
     if (!this.isRunning) {
       this.renderer.render(this.state);
@@ -65,6 +77,8 @@ export class Game {
    */
   resetShip() {
     this.state.ship = createPlayerShip(-Math.PI * 0.5);
+    this.state.impacts = [];
+    this.state.shake = 0;
     this.updateSpeedReadout();
     if (!this.isRunning) {
       this.renderer.render(this.state);
@@ -121,8 +135,59 @@ export class Game {
   update(dt) {
     this.state.time += dt;
     const inputState = this.input.getState();
+    const prevRailScrape = this.state.ship.railScrape;
+
     updatePlayerShip(this.state.ship, this.state.track, inputState, dt);
+    updateHazards(this.state.hazards, dt);
     updateEnvironment(this.state.env, dt);
+
+    // Track dimensions for accurate sprite-based collision checks
+    const cx = this.renderer.width * 0.5;
+    const cy = this.renderer.height * 0.5;
+    const minDim = Math.min(this.renderer.width, this.renderer.height);
+    const orbitRadius = minDim * this.state.track.radiusRatio;
+    const trackWidth = Math.max(24, minDim * this.state.track.trackWidthRatio);
+
+    // Hazard collision detection + separation + speed penalty
+    const hit = resolveHazardCollisions(
+      this.state.ship,
+      this.state.hazards,
+      cx,
+      cy,
+      orbitRadius,
+      trackWidth
+    );
+    if (hit && hit.collided) {
+      this.state.shake = Math.min(1, this.state.shake + 0.75);
+      this.state.impacts.push(...createImpactParticles(hit.impactX, hit.impactY, hit.color, 14));
+    }
+
+    // Visual feedback on fresh track-boundary scrape
+    if (this.state.ship.railScrape > 0.9 && prevRailScrape < 0.7) {
+      const laneHalf = trackWidth * 0.36;
+      const r = orbitRadius + this.state.ship.laneOffset * laneHalf;
+      const rx = cx + Math.cos(this.state.ship.angle) * r;
+      const ry = cy + Math.sin(this.state.ship.angle) * r;
+      this.state.shake = Math.min(1, this.state.shake + 0.32);
+      this.state.impacts.push(...createImpactParticles(rx, ry, '#38e8ff', 7));
+    }
+
+    // Decay screen shake
+    this.state.shake = Math.max(0, this.state.shake - dt * 3.8);
+
+    // Update impact spark particles
+    for (let i = this.state.impacts.length - 1; i >= 0; i -= 1) {
+      const p = this.state.impacts[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.exp(-3.5 * dt);
+      p.vy *= Math.exp(-3.5 * dt);
+      p.life -= dt * 2.2;
+      if (p.life <= 0) {
+        this.state.impacts.splice(i, 1);
+      }
+    }
+
     this.updateSpeedReadout();
   }
 
