@@ -170,6 +170,7 @@ export class Game {
     const prevRailScrape = this.state.ship.railScrape;
 
     updatePlayerShip(this.state.ship, this.state.track, inputState, dt);
+    this.applyGravityZones(dt);
     updateHazards(this.state.hazards, dt);
     updateEnvironment(this.state.env, dt);
 
@@ -246,6 +247,23 @@ export class Game {
     }
 
     this.updateHudReadouts();
+  }
+
+  applyGravityZones(dt) {
+    const zones = this.state.track.gravityZones;
+    if (!zones || zones.length === 0) return;
+
+    const { ship } = this.state;
+    const normAngle = ((ship.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+    for (const z of zones) {
+      if (normAngle >= z.startAngle && normAngle <= z.endAngle) {
+        ship.laneVelocity += z.radialForce * dt;
+        const speedTarget = ship.speed * z.speedMult;
+        ship.speed += (speedTarget - ship.speed) * (1 - Math.exp(-2.2 * dt));
+        ship.speed = Math.max(ship.minSpeed, Math.min(ship.maxSpeed * 1.12, ship.speed));
+      }
+    }
   }
 
   updateRaceTelemetry(inputState, dt) {

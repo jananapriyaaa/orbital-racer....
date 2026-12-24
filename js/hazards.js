@@ -23,13 +23,14 @@ const HAZARD_LAYOUTS = {
     { angle: 3.95, laneOffset: 0.0, kind: 'asteroid', speed: 0.16, sizeRatio: 0.24, sweepAmp: 0.68, sweepSpeed: 1.05 },
     { angle: 4.9, laneOffset: -0.52, kind: 'asteroid', speed: -0.2, sizeRatio: 0.23, sweepAmp: 0.25, sweepSpeed: 1.2 },
   ],
+  // Level 4 (Gravity Shift) – dense competing hazards paired with gravity zones
   4: [
-    { angle: 0.2, laneOffset: 0.45, kind: 'drone', speed: -0.32, sizeRatio: 0.23 },
-    { angle: 1.15, laneOffset: -0.5, kind: 'asteroid', speed: 0.18, sizeRatio: 0.25 },
-    { angle: 2.1, laneOffset: 0.0, kind: 'drone', speed: 0.34, sizeRatio: 0.23 },
-    { angle: 3.05, laneOffset: 0.5, kind: 'asteroid', speed: -0.15, sizeRatio: 0.24 },
-    { angle: 4.0, laneOffset: -0.45, kind: 'drone', speed: -0.28, sizeRatio: 0.22 },
-    { angle: 4.95, laneOffset: 0.1, kind: 'asteroid', speed: 0.2, sizeRatio: 0.24 },
+    { angle: 0.2, laneOffset: 0.42, kind: 'drone', speed: -0.3, sizeRatio: 0.23, sweepAmp: 0.35, sweepSpeed: 1.3 },
+    { angle: 1.15, laneOffset: -0.5, kind: 'asteroid', speed: 0.18, sizeRatio: 0.25, sweepAmp: 0.0, sweepSpeed: 0 },
+    { angle: 2.1, laneOffset: 0.0, kind: 'drone', speed: 0.32, sizeRatio: 0.22, sweepAmp: 0.62, sweepSpeed: 1.55 },
+    { angle: 3.05, laneOffset: 0.48, kind: 'asteroid', speed: -0.16, sizeRatio: 0.24, sweepAmp: 0.2, sweepSpeed: 0.95 },
+    { angle: 4.0, laneOffset: -0.45, kind: 'drone', speed: -0.28, sizeRatio: 0.22, sweepAmp: 0.45, sweepSpeed: 1.4 },
+    { angle: 4.95, laneOffset: 0.1, kind: 'asteroid', speed: 0.2, sizeRatio: 0.24, sweepAmp: 0.35, sweepSpeed: 1.15 },
   ],
   5: [
     { angle: 0.15, laneOffset: -0.55, kind: 'drone', speed: 0.35, sizeRatio: 0.23 },

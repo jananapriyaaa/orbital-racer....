@@ -284,6 +284,28 @@ export class Renderer {
     ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Gravity-affected track sections (Levels 4 & 5)
+    if (track.gravityZones && track.gravityZones.length > 0) {
+      for (const z of track.gravityZones) {
+        const pulse = 0.72 + 0.28 * Math.sin(time * 4.5 + z.startAngle);
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.strokeStyle = z.color;
+        ctx.lineWidth = trackWidth - 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, orbitRadius, z.startAngle, z.endAngle);
+        ctx.stroke();
+
+        ctx.strokeStyle = z.border;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, z.type === 'in' ? innerR + 4 : outerR - 4, z.startAngle, z.endAngle);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Subtle inner shoulder glow band for crisp boundary separation
     ctx.strokeStyle = colors.outerEdge;
     ctx.lineWidth = 5;
