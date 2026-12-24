@@ -64,6 +64,7 @@ export class Game {
     return {
       score: 0,
       timer: 0,
+      timeLimit: track?.timeLimit || (track?.id === 1 ? 120 : 85 + (track?.id || 1) * 5),
       lap: 1,
       totalLaps,
       lapProgress: 0, // 0..1 within current lap
@@ -71,6 +72,7 @@ export class Game {
       unwrappedAngle: 0, // Cumulative angle driven since race start
       lastAngle: START_ANGLE,
       complete: false,
+      failed: false,
       rewardBonus: 0,
       tutorialStep: 0, // Tracks tutorial milestones on Level 1
       sawBoost: false,
@@ -299,9 +301,18 @@ export class Game {
 
   updateRaceTelemetry(inputState, dt) {
     const { race, ship, track } = this.state;
-    if (race.complete) return;
+    if (race.complete || race.failed) return;
 
     race.timer += dt;
+
+    // Game-over condition if race time limit expires
+    if (race.timer >= race.timeLimit) {
+      race.failed = true;
+      this.audio.playCollision(true);
+      this.audio.updateEngine(0, false, false, false);
+      if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state, this.progression);
+      return;
+    }
 
     // Tutorial milestones on Level 1 (First Orbit)
     if (track.id === 1) {

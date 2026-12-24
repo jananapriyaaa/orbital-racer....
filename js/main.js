@@ -13,6 +13,11 @@ const speedModeEl = document.getElementById('speed-mode');
 const speedFillEl = document.getElementById('speed-fill');
 const progressEl = document.getElementById('progress-readout');
 const progressFillEl = document.getElementById('progress-fill');
+const menuBtn = document.getElementById('menu-btn');
+const mainMenu = document.getElementById('main-menu');
+const playBtn = document.getElementById('play-btn');
+const modalMenuBtn = document.getElementById('modal-menu-btn');
+const menuLevelButtons = Array.from(document.querySelectorAll('[data-menu-level]'));
 const soundBtn = document.getElementById('sound-btn');
 const pauseBtn = document.getElementById('pause-btn');
 const resetBtn = document.getElementById('reset-btn');
@@ -51,8 +56,8 @@ function formatTime(seconds) {
 }
 
 function syncLevelButtons(activeLevelId, unlockedLevel) {
-  for (const btn of levelButtons) {
-    const lvl = Number(btn.dataset.level);
+  for (const btn of [...levelButtons, ...menuLevelButtons]) {
+    const lvl = Number(btn.dataset.level || btn.dataset.menuLevel);
     const isActive = lvl === activeLevelId;
     const isLocked = lvl > unlockedLevel;
     btn.classList.toggle('is-active', isActive);
@@ -81,24 +86,35 @@ function syncRaceOverlays(state, progression = game?.progression) {
   }
 
   if (raceModal) {
-    raceModal.hidden = !race.complete;
-    if (race.complete) {
-      if (modalKickerEl) modalKickerEl.textContent = `${track.name.toUpperCase()} COMPLETE`;
-      if (modalTitleEl) {
-        modalTitleEl.textContent =
-          track.id === 5
-            ? 'CHAMPIONSHIP WON!'
-            : track.id === 1
-              ? 'TUTORIAL CLEARED!'
-              : 'TRACK CLEARED!';
+    const showModal = race.complete || race.failed;
+    raceModal.hidden = !showModal;
+    if (showModal) {
+      if (race.failed) {
+        if (modalKickerEl) modalKickerEl.textContent = `${track.name.toUpperCase()} · TIME EXPIRED`;
+        if (modalTitleEl) modalTitleEl.textContent = 'GAME OVER';
+        if (modalAchievementEl) modalAchievementEl.hidden = true;
+        if (modalTimeEl) modalTimeEl.textContent = formatTime(race.timer);
+        if (modalBonusEl) modalBonusEl.textContent = '+0';
+        if (modalScoreEl) modalScoreEl.textContent = Math.floor(race.score).toLocaleString();
+        if (modalNextBtn) modalNextBtn.hidden = true;
+      } else {
+        if (modalKickerEl) modalKickerEl.textContent = `${track.name.toUpperCase()} COMPLETE`;
+        if (modalTitleEl) {
+          modalTitleEl.textContent =
+            track.id === 5
+              ? 'CHAMPIONSHIP WON!'
+              : track.id === 1
+                ? 'TUTORIAL CLEARED!'
+                : 'TRACK CLEARED!';
+        }
+        if (modalAchievementEl) {
+          modalAchievementEl.hidden = track.id !== 5;
+        }
+        if (modalTimeEl) modalTimeEl.textContent = formatTime(race.timer);
+        if (modalBonusEl) modalBonusEl.textContent = `+${race.rewardBonus}`;
+        if (modalScoreEl) modalScoreEl.textContent = Math.floor(race.score).toLocaleString();
+        if (modalNextBtn) modalNextBtn.hidden = track.id >= 5;
       }
-      if (modalAchievementEl) {
-        modalAchievementEl.hidden = track.id !== 5;
-      }
-      if (modalTimeEl) modalTimeEl.textContent = formatTime(race.timer);
-      if (modalBonusEl) modalBonusEl.textContent = `+${race.rewardBonus}`;
-      if (modalScoreEl) modalScoreEl.textContent = Math.floor(race.score).toLocaleString();
-      if (modalNextBtn) modalNextBtn.hidden = track.id >= 5;
     }
   }
 }
@@ -227,9 +243,69 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     game.stop();
   } else {
-    game.start();
+    function openMenu() {
+  if (mainMenu) mainMenu.hidden = false;
+  if (raceModal) raceModal.hidden = true;
+  game.stop();
+  syncPauseButton();
+}
+
+function startFromMenu(levelId = game.state.track.id) {
+  if (mainMenu) mainMenu.hidden = true;
+  selectLevel(levelId);
+  game.start();
+  syncPauseButton();
+}
+
+if (playBtn) {
+  playBtn.addEventListener('click', () => startFromMenu());
+}
+if (menuBtn) {
+  menuBtn.addEventListener('click', openMenu);
+}
+if (modalMenuBtn) {
+  modalMenuBtn.addEventListener('click', openMenu);
+}
+for (const btn of menuLevelButtons) {
+  btn.addEventListener('click', () => {
+    startFromMenu(Number(btn.dataset.menuLevel));
+  });
+}
+
+game.start();
+openMenu();
   }
   syncPauseButton();
 });
 
+function openMenu() {
+  if (mainMenu) mainMenu.hidden = false;
+  if (raceModal) raceModal.hidden = true;
+  game.stop();
+  syncPauseButton();
+}
+
+function startFromMenu(levelId = game.state.track.id) {
+  if (mainMenu) mainMenu.hidden = true;
+  selectLevel(levelId);
+  game.start();
+  syncPauseButton();
+}
+
+if (playBtn) {
+  playBtn.addEventListener('click', () => startFromMenu());
+}
+if (menuBtn) {
+  menuBtn.addEventListener('click', openMenu);
+}
+if (modalMenuBtn) {
+  modalMenuBtn.addEventListener('click', openMenu);
+}
+for (const btn of menuLevelButtons) {
+  btn.addEventListener('click', () => {
+    startFromMenu(Number(btn.dataset.menuLevel));
+  });
+}
+
 game.start();
+openMenu();
