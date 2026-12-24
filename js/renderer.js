@@ -59,7 +59,7 @@ export class Renderer {
     // Main focal layer: futuristic orbital racing track, lane markings, arrows, start/finish gate
     this.drawOrbitTrack(ctx, cx, cy, orbitRadius, trackWidth, track, time);
     this.drawCentralStar(ctx, cx, cy, planetRadius, track, time);
-    this.drawHazards(ctx, cx, cy, orbitRadius, trackWidth, hazards);
+    this.drawHazards(ctx, cx, cy, orbitRadius, trackWidth, hazards, state.ship, time);
     this.drawPlayerShip(ctx, cx, cy, orbitRadius, trackWidth, state.ship, track, time);
     this.drawImpactParticles(ctx, impacts);
 
@@ -302,6 +302,17 @@ export class Renderer {
         ctx.beginPath();
         ctx.arc(cx, cy, z.type === 'in' ? innerR + 4 : outerR - 4, z.startAngle, z.endAngle);
         ctx.stroke();
+
+        // Warning indicator marker placed just ahead of the gravity zone entry
+        const warnAngle = z.startAngle - 0.14;
+        const wx = cx + Math.cos(warnAngle) * (outerR + 18);
+        const wy = cy + Math.sin(warnAngle) * (outerR + 18);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 7 + z.startAngle);
+        ctx.fillStyle = z.border;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 3.8, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -695,11 +706,31 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawHazards(ctx, cx, cy, orbitRadius, trackWidth, hazards) {
+  drawHazards(ctx, cx, cy, orbitRadius, trackWidth, hazards, ship, time) {
     if (!hazards || hazards.length === 0) return;
+    const laneHalf = trackWidth * 0.36;
+    const shipR = ship ? orbitRadius + ship.laneOffset * laneHalf : orbitRadius;
+    const shipX = ship ? cx + Math.cos(ship.angle) * shipR : 0;
+    const shipY = ship ? cy + Math.sin(ship.angle) * shipR : 0;
 
     for (const h of hazards) {
       const { x, y, radius } = getHazardMetrics(h, cx, cy, orbitRadius, trackWidth);
+
+      // Proximity warning ring when player approaches a hazard
+      if (ship) {
+        const dist = Math.hypot(shipX - x, shipY - y);
+        if (dist < trackWidth * 1.9) {
+          const urgency = 1 - dist / (trackWidth * 1.9);
+          ctx.save();
+          ctx.strokeStyle = h.kind === 'drone' ? '#fb7185' : '#ffbe3b';
+          ctx.globalAlpha = urgency * (0.45 + 0.4 * Math.sin(time * 12));
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(x, y, radius + 6 + urgency * 4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
 
       ctx.save();
       ctx.translate(x, y);
