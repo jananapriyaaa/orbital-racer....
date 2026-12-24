@@ -14,12 +14,14 @@ const HAZARD_LAYOUTS = {
     { angle: 3.9, laneOffset: -0.52, kind: 'asteroid', speed: -0.14, sizeRatio: 0.25, sweepAmp: 0.0, sweepSpeed: 0 },
     { angle: 5.1, laneOffset: 0.0, kind: 'drone', speed: -0.2, sizeRatio: 0.21, sweepAmp: 0.54, sweepSpeed: 1.15 },
   ],
+  // Level 3 (Asteroid Rush) – moving asteroid field with cross-lane sweeps
   3: [
-    { angle: 0.25, laneOffset: -0.55, kind: 'asteroid', speed: 0.16, sizeRatio: 0.23 },
-    { angle: 1.35, laneOffset: 0.0, kind: 'drone', speed: -0.24, sizeRatio: 0.22 },
-    { angle: 2.45, laneOffset: 0.55, kind: 'asteroid', speed: 0.14, sizeRatio: 0.24 },
-    { angle: 3.55, laneOffset: -0.2, kind: 'drone', speed: 0.28, sizeRatio: 0.22 },
-    { angle: 4.65, laneOffset: 0.45, kind: 'asteroid', speed: -0.12, sizeRatio: 0.23 },
+    { angle: 0.25, laneOffset: -0.58, kind: 'asteroid', speed: 0.18, sizeRatio: 0.24, sweepAmp: 0.22, sweepSpeed: 0.9 },
+    { angle: 1.15, laneOffset: 0.0, kind: 'asteroid', speed: -0.15, sizeRatio: 0.23, sweepAmp: 0.65, sweepSpeed: 1.25 },
+    { angle: 2.05, laneOffset: 0.56, kind: 'asteroid', speed: 0.2, sizeRatio: 0.25, sweepAmp: 0.18, sweepSpeed: 1.1 },
+    { angle: 3.0, laneOffset: -0.15, kind: 'drone', speed: -0.26, sizeRatio: 0.22, sweepAmp: 0.5, sweepSpeed: 1.45 },
+    { angle: 3.95, laneOffset: 0.0, kind: 'asteroid', speed: 0.16, sizeRatio: 0.24, sweepAmp: 0.68, sweepSpeed: 1.05 },
+    { angle: 4.9, laneOffset: -0.52, kind: 'asteroid', speed: -0.2, sizeRatio: 0.23, sweepAmp: 0.25, sweepSpeed: 1.2 },
   ],
   4: [
     { angle: 0.2, laneOffset: 0.45, kind: 'drone', speed: -0.32, sizeRatio: 0.23 },
@@ -61,6 +63,7 @@ export function createHazards(levelId) {
     spinSpeed: item.kind === 'asteroid' ? (idx % 2 === 0 ? 0.65 : -0.55) : 1.4,
     pulsePhase: idx * 1.1,
     hitFlash: 0,
+    nearMissCooldown: 0,
   }));
 }
 
@@ -81,6 +84,9 @@ export function updateHazards(hazards, dt) {
     h.pulsePhase += dt * 4.2;
     if (h.hitFlash > 0) {
       h.hitFlash = Math.max(0, h.hitFlash - dt * 3.5);
+    }
+    if (h.nearMissCooldown > 0) {
+      h.nearMissCooldown = Math.max(0, h.nearMissCooldown - dt);
     }
   }
 }

@@ -195,6 +195,26 @@ export class Game {
       this.state.race.score = Math.max(0, this.state.race.score - 25);
     }
 
+    // Bonus points for cleanly threading close past hazards at speed
+    if (this.state.track.id >= 3 && !this.state.race.complete && this.state.ship.speedRatio > 0.45) {
+      const laneHalf = trackWidth * 0.36;
+      const shipR = orbitRadius + this.state.ship.laneOffset * laneHalf;
+      const sx = cx + Math.cos(this.state.ship.angle) * shipR;
+      const sy = cy + Math.sin(this.state.ship.angle) * shipR;
+      for (const h of this.state.hazards) {
+        if (h.nearMissCooldown > 0 || h.hitFlash > 0.2) continue;
+        const hr = orbitRadius + h.laneOffset * laneHalf;
+        const hx = cx + Math.cos(h.angle) * hr;
+        const hy = cy + Math.sin(h.angle) * hr;
+        const dist = Math.hypot(sx - hx, sy - hy);
+        if (dist > trackWidth * 0.38 && dist < trackWidth * 0.92) {
+          h.nearMissCooldown = 2.0;
+          this.state.race.score += 75;
+          this.state.impacts.push(...createImpactParticles(sx, sy, '#34d399', 6));
+        }
+      }
+    }
+
     // Visual feedback on fresh track-boundary scrape
     if (this.state.ship.railScrape > 0.9 && prevRailScrape < 0.7) {
       const laneHalf = trackWidth * 0.36;
