@@ -318,3 +318,103 @@ body {
   color: #04101f;
   transform: scale(0.95);
 }
+
+/* Level 1 Tutorial Banner */
+.tutorial-banner {
+  align-self: center;
+  margin-top: auto;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 190, 59, 0.45);
+  background: rgba(12, 20, 42, 0.82);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 18px rgba(255, 190, 59, 0.16);
+}
+
+.tutorial-banner[hidden] {
+  display: none;
+}
+
+.tut-tag {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #04101f;
+  background: var(--accent-gold);
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+}
+
+.tut-text {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+/* Race Completion Reward Modal */
+.race-modal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 6, 16, 0.55);
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+}
+
+.race-modal[hidden] {
+  display: none;
+}
+
+.race-modal-card {
+  min-width: min(22rem, 88vw);
+  padding: 1.4rem 1.7rem;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  background: rgba(8, 16, 36, 0.92);
+  box-shadow: 0 0 36px rgba(56, 232, 255, 0.22);
+  text-align: center;
+}
+
+.modal-kicker {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--accent-gold);
+}
+
+.modal-title {
+  margin-top: 0.25rem;
+  font-size: 1.45rem;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+}
+
+.modal-stats {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: space-around;
+  gap: 0.75rem;
+}
+
+.modal-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.modal-stats strong {
+  font-size: 1.05rem;
+}
+
+.modal-actions {
+  margin-top: 1.2rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}

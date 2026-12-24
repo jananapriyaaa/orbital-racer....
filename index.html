@@ -14,7 +14,7 @@
       <div class="hud-top">
         <div class="title-block">
           <h1>ORBITAL RACER</h1>
-          <p class="subtitle">Phase 10 &middot; WASD/Arrows &middot; P Pause &middot; R Reset</p>
+          <p class="subtitle">Level 1: First Orbit &middot; Tutorial</p>
         </div>
 
         <div class="telemetry-strip" aria-label="Race telemetry">
@@ -45,6 +45,29 @@
             <button type="button" class="level-btn" data-level="3" aria-pressed="false">3</button>
             <button type="button" class="level-btn" data-level="4" aria-pressed="false">4</button>
             <button type="button" class="level-btn" data-level="5" aria-pressed="false">5</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tutorial Hint Banner (Level 1) -->
+      <div class="tutorial-banner" id="tutorial-banner" aria-live="polite">
+        <span class="tut-tag" id="tut-tag">TUTORIAL 1/4</span>
+        <span class="tut-text" id="tut-text">Hold W or &uarr; to accelerate around the orbit.</span>
+      </div>
+
+      <!-- Race Complete Reward Overlay -->
+      <div class="race-modal" id="race-modal" hidden>
+        <div class="race-modal-card">
+          <p class="modal-kicker" id="modal-kicker">FIRST ORBIT COMPLETE</p>
+          <h2 class="modal-title" id="modal-title">TRACK CLEARED!</h2>
+          <div class="modal-stats">
+            <div><span class="hud-label">TIME</span><strong class="mono" id="modal-time">00:00.0</strong></div>
+            <div><span class="hud-label">BONUS</span><strong class="mono accent-gold" id="modal-bonus">+500</strong></div>
+            <div><span class="hud-label">SCORE</span><strong class="mono accent-cyan" id="modal-score">0</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="action-btn is-active" id="modal-next-btn">NEXT LEVEL</button>
+            <button type="button" class="action-btn" id="modal-replay-btn">REPLAY</button>
           </div>
         </div>
       </div>

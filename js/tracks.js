@@ -6,10 +6,11 @@
 export const TRACK_LEVELS = [
   {
     id: 1,
-    name: 'Solar Dawn',
-    subtitle: 'Standard Orbit',
+    name: 'First Orbit',
+    subtitle: 'Beginner / Tutorial',
+    totalLaps: 2,
     radiusRatio: 0.295,
-    trackWidthRatio: 0.068,
+    trackWidthRatio: 0.072,
     lanes: 2,
     arrowCount: 6,
     beaconCount: 12,

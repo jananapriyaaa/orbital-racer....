@@ -42,7 +42,7 @@ export class Game {
       impacts: [],
       shake: 0,
       env: createEnvironment(),
-      race: this.createRaceState(),
+      race: this.createRaceState(initialTrack),
     };
 
     this.updateTrackReadout();
@@ -50,16 +50,24 @@ export class Game {
     this.loop = this.loop.bind(this);
   }
 
-  createRaceState() {
+  createRaceState(track = this.state?.track) {
+    const totalLaps = track?.totalLaps || TOTAL_LAPS;
     return {
       score: 0,
       timer: 0,
       lap: 1,
-      totalLaps: TOTAL_LAPS,
+      totalLaps,
       lapProgress: 0, // 0..1 within current lap
       totalProgress: 0, // 0..1 across all laps
       unwrappedAngle: 0, // Cumulative angle driven since race start
       lastAngle: START_ANGLE,
+      complete: false,
+      rewardBonus: 0,
+      tutorialStep: 0, // Tracks tutorial milestones on Level 1
+      sawBoost: false,
+      sawBrake: false,
+      sawSteer: false,
+      sawGlide: false,
     };
   }
 
@@ -71,11 +79,12 @@ export class Game {
     this.state.track = getTrackLevel(levelId);
     this.state.hazards = createHazards(this.state.track.id);
     this.state.ship = createPlayerShip(START_ANGLE);
-    this.state.race = this.createRaceState();
+    this.state.race = this.createRaceState(this.state.track);
     this.state.impacts = [];
     this.state.shake = 0;
     this.updateTrackReadout();
     this.updateHudReadouts();
+    if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state);
     if (!this.isRunning) {
       this.renderer.render(this.state);
     }
@@ -98,10 +107,11 @@ export class Game {
    */
   resetShip() {
     this.state.ship = createPlayerShip(START_ANGLE);
-    this.state.race = this.createRaceState();
+    this.state.race = this.createRaceState(this.state.track);
     this.state.impacts = [];
     this.state.shake = 0;
     this.updateHudReadouts();
+    if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state);
     if (!this.isRunning) {
       this.renderer.render(this.state);
     }
@@ -197,7 +207,7 @@ export class Game {
     }
 
     // Update race telemetry (timer, score, lap counter, race progress)
-    this.updateRaceTelemetry(dt);
+    this.updateRaceTelemetry(inputState, dt);
 
     // Decay screen shake
     this.state.shake = Math.max(0, this.state.shake - dt * 3.8);
@@ -218,9 +228,25 @@ export class Game {
     this.updateHudReadouts();
   }
 
-  updateRaceTelemetry(dt) {
-    const { race, ship } = this.state;
+  updateRaceTelemetry(inputState, dt) {
+    const { race, ship, track } = this.state;
+    if (race.complete) return;
+
     race.timer += dt;
+
+    // Tutorial milestones on Level 1 (First Orbit)
+    if (track.id === 1) {
+      if (inputState.throttle > 0) race.sawBoost = true;
+      if (inputState.throttle < 0) race.sawBrake = true;
+      if (inputState.steer !== 0) race.sawSteer = true;
+      if (race.sawBoost && inputState.throttle === 0 && ship.speed > 0.6) race.sawGlide = true;
+
+      if (!race.sawBoost) race.tutorialStep = 0;
+      else if (!race.sawSteer) race.tutorialStep = 1;
+      else if (!race.sawGlide) race.tutorialStep = 2;
+      else if (!race.sawBrake) race.tutorialStep = 3;
+      else race.tutorialStep = 4;
+    }
 
     // Accumulate forward angular distance cleanly across the 2*PI wrap
     let deltaAngle = ship.angle - race.lastAngle;
@@ -236,6 +262,19 @@ export class Game {
 
     const lapFloat = race.unwrappedAngle / (Math.PI * 2);
     const completedLaps = Math.floor(lapFloat);
+
+    if (completedLaps >= race.totalLaps) {
+      race.lap = race.totalLaps;
+      race.lapProgress = 1;
+      race.totalProgress = 1;
+      race.complete = true;
+      // Reward bonus for completing the required laps
+      race.rewardBonus = track.id === 1 ? 500 : 400 + track.id * 150;
+      race.score += race.rewardBonus;
+      if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state);
+      return;
+    }
+
     const newLap = Math.min(race.totalLaps, completedLaps + 1);
     if (newLap > race.lap) {
       race.lap = newLap;
@@ -244,6 +283,7 @@ export class Game {
 
     race.lapProgress = lapFloat - Math.floor(lapFloat);
     race.totalProgress = Math.min(1, lapFloat / race.totalLaps);
+    if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state);
   }
 
   trackFps(rawDt) {

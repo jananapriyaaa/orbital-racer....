@@ -15,11 +15,63 @@ const progressEl = document.getElementById('progress-readout');
 const progressFillEl = document.getElementById('progress-fill');
 const pauseBtn = document.getElementById('pause-btn');
 const resetBtn = document.getElementById('reset-btn');
+const tutorialBanner = document.getElementById('tutorial-banner');
+const tutTagEl = document.getElementById('tut-tag');
+const tutTextEl = document.getElementById('tut-text');
+const raceModal = document.getElementById('race-modal');
+const modalKickerEl = document.getElementById('modal-kicker');
+const modalTitleEl = document.getElementById('modal-title');
+const modalTimeEl = document.getElementById('modal-time');
+const modalBonusEl = document.getElementById('modal-bonus');
+const modalScoreEl = document.getElementById('modal-score');
+const modalNextBtn = document.getElementById('modal-next-btn');
+const modalReplayBtn = document.getElementById('modal-replay-btn');
 const levelButtons = Array.from(document.querySelectorAll('[data-level]'));
 const controlButtons = Array.from(document.querySelectorAll('[data-action]'));
 
+const TUTORIAL_MESSAGES = [
+  { tag: 'TUTORIAL 1/4', text: 'Hold W or ↑ to accelerate around the circular orbit.' },
+  { tag: 'TUTORIAL 2/4', text: 'Use A/D or ←/→ to steer smoothly between inner and outer lanes.' },
+  { tag: 'TUTORIAL 3/4', text: 'Release W/↑ to feel momentum carry your ship forward.' },
+  { tag: 'TUTORIAL 4/4', text: 'Hold S or ↓ for controlled braking before completing your laps.' },
+  { tag: 'OBJECTIVE', text: 'Great flying! Complete 2 clean laps to finish First Orbit.' },
+];
+
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error('Orbital Racer: Could not find #game-canvas element.');
+}
+
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  const tenths = Math.floor((seconds % 1) * 10);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+
+function syncRaceOverlays(state) {
+  const { track, race } = state;
+
+  if (tutorialBanner && tutTagEl && tutTextEl) {
+    const showTutorial = track.id === 1 && !race.complete;
+    tutorialBanner.hidden = !showTutorial;
+    if (showTutorial) {
+      const msg = TUTORIAL_MESSAGES[Math.min(race.tutorialStep, TUTORIAL_MESSAGES.length - 1)];
+      tutTagEl.textContent = msg.tag;
+      tutTextEl.textContent = msg.text;
+    }
+  }
+
+  if (raceModal) {
+    raceModal.hidden = !race.complete;
+    if (race.complete) {
+      if (modalKickerEl) modalKickerEl.textContent = `${track.name.toUpperCase()} COMPLETE`;
+      if (modalTitleEl) modalTitleEl.textContent = track.id === 1 ? 'TUTORIAL CLEARED!' : 'TRACK CLEARED!';
+      if (modalTimeEl) modalTimeEl.textContent = formatTime(race.timer);
+      if (modalBonusEl) modalBonusEl.textContent = `+${race.rewardBonus}`;
+      if (modalScoreEl) modalScoreEl.textContent = Math.floor(race.score).toLocaleString();
+      if (modalNextBtn) modalNextBtn.hidden = track.id >= 5;
+    }
+  }
 }
 
 const game = new Game(canvas, {
@@ -35,7 +87,23 @@ const game = new Game(canvas, {
   speedFillEl,
   progressEl,
   progressFillEl,
+  onRaceStateChange: syncRaceOverlays,
 });
+
+if (modalNextBtn) {
+  modalNextBtn.addEventListener('click', () => {
+    const next = Math.min(5, game.state.track.id + 1);
+    selectLevel(next);
+  });
+}
+
+if (modalReplayBtn) {
+  modalReplayBtn.addEventListener('click', () => {
+    game.resetShip();
+  });
+}
+
+syncRaceOverlays(game.state);
 
 function syncPauseButton() {
   if (!pauseBtn) return;

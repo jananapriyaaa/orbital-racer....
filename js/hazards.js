@@ -4,11 +4,8 @@
  */
 
 const HAZARD_LAYOUTS = {
-  1: [
-    { angle: 0.45, laneOffset: -0.45, kind: 'asteroid', speed: 0.12, sizeRatio: 0.24 },
-    { angle: 2.0, laneOffset: 0.45, kind: 'asteroid', speed: -0.08, sizeRatio: 0.25 },
-    { angle: 3.65, laneOffset: 0.0, kind: 'drone', speed: 0.18, sizeRatio: 0.22 },
-  ],
+  // Level 1 (First Orbit) is a beginner tutorial kept free from active hazards.
+  1: [],
   2: [
     { angle: 0.35, laneOffset: 0.5, kind: 'drone', speed: -0.22, sizeRatio: 0.22 },
     { angle: 1.55, laneOffset: -0.45, kind: 'asteroid', speed: 0.15, sizeRatio: 0.24 },
