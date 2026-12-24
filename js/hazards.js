@@ -6,11 +6,13 @@
 const HAZARD_LAYOUTS = {
   // Level 1 (First Orbit) is a beginner tutorial kept free from active hazards.
   1: [],
+  // Level 2 (Hazardous Orbit) – predictable, competing hazard patterns
   2: [
-    { angle: 0.35, laneOffset: 0.5, kind: 'drone', speed: -0.22, sizeRatio: 0.22 },
-    { angle: 1.55, laneOffset: -0.45, kind: 'asteroid', speed: 0.15, sizeRatio: 0.24 },
-    { angle: 2.85, laneOffset: 0.0, kind: 'drone', speed: 0.26, sizeRatio: 0.23 },
-    { angle: 4.1, laneOffset: -0.5, kind: 'asteroid', speed: -0.1, sizeRatio: 0.25 },
+    { angle: 0.35, laneOffset: 0.52, kind: 'drone', speed: -0.24, sizeRatio: 0.22, sweepAmp: 0.0, sweepSpeed: 0 },
+    { angle: 1.45, laneOffset: -0.48, kind: 'asteroid', speed: 0.16, sizeRatio: 0.24, sweepAmp: 0.0, sweepSpeed: 0 },
+    { angle: 2.65, laneOffset: 0.0, kind: 'drone', speed: 0.22, sizeRatio: 0.22, sweepAmp: 0.58, sweepSpeed: 1.4 },
+    { angle: 3.9, laneOffset: -0.52, kind: 'asteroid', speed: -0.14, sizeRatio: 0.25, sweepAmp: 0.0, sweepSpeed: 0 },
+    { angle: 5.1, laneOffset: 0.0, kind: 'drone', speed: -0.2, sizeRatio: 0.21, sweepAmp: 0.54, sweepSpeed: 1.15 },
   ],
   3: [
     { angle: 0.25, laneOffset: -0.55, kind: 'asteroid', speed: 0.16, sizeRatio: 0.23 },
@@ -47,7 +49,11 @@ export function createHazards(levelId) {
   return layout.map((item, idx) => ({
     id: idx,
     angle: item.angle,
+    baseLaneOffset: item.laneOffset,
     laneOffset: item.laneOffset,
+    sweepAmp: item.sweepAmp || 0,
+    sweepSpeed: item.sweepSpeed || 0,
+    sweepPhase: idx * 1.35,
     kind: item.kind,
     speed: item.speed,
     sizeRatio: item.sizeRatio,
@@ -67,6 +73,10 @@ export function updateHazards(hazards, dt) {
   for (const h of hazards) {
     h.angle = (h.angle + h.speed * dt) % (Math.PI * 2);
     if (h.angle < 0) h.angle += Math.PI * 2;
+    if (h.sweepAmp > 0) {
+      h.sweepPhase += h.sweepSpeed * dt;
+      h.laneOffset = Math.max(-0.82, Math.min(0.82, h.baseLaneOffset + Math.sin(h.sweepPhase) * h.sweepAmp));
+    }
     h.rotation += h.spinSpeed * dt;
     h.pulsePhase += dt * 4.2;
     if (h.hitFlash > 0) {
