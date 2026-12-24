@@ -11,10 +11,13 @@ import { Renderer } from './renderer.js';
 import { createPlayerShip, updatePlayerShip } from './ship.js';
 import { getTrackLevel } from './tracks.js';
 
+const TOTAL_LAPS = 3;
+const START_ANGLE = -Math.PI * 0.5;
+
 export class Game {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ fpsEl?: HTMLElement|null, stateEl?: HTMLElement|null, trackEl?: HTMLElement|null, speedEl?: HTMLElement|null }} hud
+   * @param {object} hud
    */
   constructor(canvas, hud = {}) {
     this.renderer = new Renderer(canvas);
@@ -33,16 +36,31 @@ export class Game {
     const initialTrack = getTrackLevel(1);
     this.state = {
       time: 0,
-      ship: createPlayerShip(-Math.PI * 0.5),
+      ship: createPlayerShip(START_ANGLE),
       track: initialTrack,
       hazards: createHazards(initialTrack.id),
       impacts: [],
       shake: 0,
       env: createEnvironment(),
+      race: this.createRaceState(),
     };
 
     this.updateTrackReadout();
+    this.updateHudReadouts();
     this.loop = this.loop.bind(this);
+  }
+
+  createRaceState() {
+    return {
+      score: 0,
+      timer: 0,
+      lap: 1,
+      totalLaps: TOTAL_LAPS,
+      lapProgress: 0, // 0..1 within current lap
+      totalProgress: 0, // 0..1 across all laps
+      unwrappedAngle: 0, // Cumulative angle driven since race start
+      lastAngle: START_ANGLE,
+    };
   }
 
   /**
@@ -52,9 +70,12 @@ export class Game {
   setLevel(levelId) {
     this.state.track = getTrackLevel(levelId);
     this.state.hazards = createHazards(this.state.track.id);
+    this.state.ship = createPlayerShip(START_ANGLE);
+    this.state.race = this.createRaceState();
     this.state.impacts = [];
     this.state.shake = 0;
     this.updateTrackReadout();
+    this.updateHudReadouts();
     if (!this.isRunning) {
       this.renderer.render(this.state);
     }
@@ -76,10 +97,11 @@ export class Game {
    * Resets the spaceship to the starting line on the current level.
    */
   resetShip() {
-    this.state.ship = createPlayerShip(-Math.PI * 0.5);
+    this.state.ship = createPlayerShip(START_ANGLE);
+    this.state.race = this.createRaceState();
     this.state.impacts = [];
     this.state.shake = 0;
-    this.updateSpeedReadout();
+    this.updateHudReadouts();
     if (!this.isRunning) {
       this.renderer.render(this.state);
     }
@@ -160,6 +182,7 @@ export class Game {
     if (hit && hit.collided) {
       this.state.shake = Math.min(1, this.state.shake + 0.75);
       this.state.impacts.push(...createImpactParticles(hit.impactX, hit.impactY, hit.color, 14));
+      this.state.race.score = Math.max(0, this.state.race.score - 25);
     }
 
     // Visual feedback on fresh track-boundary scrape
@@ -170,7 +193,11 @@ export class Game {
       const ry = cy + Math.sin(this.state.ship.angle) * r;
       this.state.shake = Math.min(1, this.state.shake + 0.32);
       this.state.impacts.push(...createImpactParticles(rx, ry, '#38e8ff', 7));
+      this.state.race.score = Math.max(0, this.state.race.score - 5);
     }
+
+    // Update race telemetry (timer, score, lap counter, race progress)
+    this.updateRaceTelemetry(dt);
 
     // Decay screen shake
     this.state.shake = Math.max(0, this.state.shake - dt * 3.8);
@@ -188,7 +215,35 @@ export class Game {
       }
     }
 
-    this.updateSpeedReadout();
+    this.updateHudReadouts();
+  }
+
+  updateRaceTelemetry(dt) {
+    const { race, ship } = this.state;
+    race.timer += dt;
+
+    // Accumulate forward angular distance cleanly across the 2*PI wrap
+    let deltaAngle = ship.angle - race.lastAngle;
+    if (deltaAngle < -Math.PI) deltaAngle += Math.PI * 2;
+    if (deltaAngle > Math.PI) deltaAngle -= Math.PI * 2;
+    race.lastAngle = ship.angle;
+
+    if (deltaAngle > 0) {
+      race.unwrappedAngle += deltaAngle;
+      // Continuous score based on speed and forward progress
+      race.score += deltaAngle * (24 + ship.speedRatio * 36);
+    }
+
+    const lapFloat = race.unwrappedAngle / (Math.PI * 2);
+    const completedLaps = Math.floor(lapFloat);
+    const newLap = Math.min(race.totalLaps, completedLaps + 1);
+    if (newLap > race.lap) {
+      race.lap = newLap;
+      race.score += 250; // Lap completion bonus
+    }
+
+    race.lapProgress = lapFloat - Math.floor(lapFloat);
+    race.totalProgress = Math.min(1, lapFloat / race.totalLaps);
   }
 
   trackFps(rawDt) {
@@ -213,16 +268,54 @@ export class Game {
   updateTrackReadout() {
     if (this.hud.trackEl) {
       const { id, name, subtitle } = this.state.track;
-      this.hud.trackEl.textContent = `TRACK ${id}/5 · ${name.toUpperCase()} (${subtitle})`;
+      this.hud.trackEl.textContent = `LVL ${id}/5 · ${name.toUpperCase()} (${subtitle})`;
+    }
+    if (this.hud.levelEl) {
+      this.hud.levelEl.textContent = `${this.state.track.id} / 5`;
     }
   }
 
   updateSpeedReadout() {
+    this.updateHudReadouts();
+  }
+
+  formatTimer(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    const tenths = Math.floor((seconds % 1) * 10);
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+  }
+
+  updateHudReadouts() {
+    const { ship, race } = this.state;
+    const speedPct = Math.round((ship.speed / ship.maxSpeed) * 100);
+    const mode = ship.isBoosting ? 'BOOST' : ship.isBraking ? 'BRAKE' : 'GLIDE';
+    const progressPct = Math.round(race.totalProgress * 100);
+
     if (this.hud.speedEl) {
-      const { ship } = this.state;
-      const pct = Math.round((ship.speed / ship.maxSpeed) * 100);
-      const mode = ship.isBoosting ? 'BOOST' : ship.isBraking ? 'BRAKE' : 'GLIDE';
-      this.hud.speedEl.textContent = `SPEED: ${pct}% [${mode}]`;
+      this.hud.speedEl.textContent = `${speedPct}%`;
+    }
+    if (this.hud.speedModeEl) {
+      this.hud.speedModeEl.textContent = mode;
+      this.hud.speedModeEl.dataset.mode = mode.toLowerCase();
+    }
+    if (this.hud.speedFillEl) {
+      this.hud.speedFillEl.style.width = `${Math.min(100, Math.max(0, speedPct))}%`;
+    }
+    if (this.hud.scoreEl) {
+      this.hud.scoreEl.textContent = Math.floor(race.score).toLocaleString();
+    }
+    if (this.hud.timerEl) {
+      this.hud.timerEl.textContent = this.formatTimer(race.timer);
+    }
+    if (this.hud.lapEl) {
+      this.hud.lapEl.textContent = `${race.lap} / ${race.totalLaps}`;
+    }
+    if (this.hud.progressEl) {
+      this.hud.progressEl.textContent = `${progressPct}%`;
+    }
+    if (this.hud.progressFillEl) {
+      this.hud.progressFillEl.style.width = `${progressPct}%`;
     }
   }
 }

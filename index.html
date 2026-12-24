@@ -10,11 +10,32 @@
   <main class="game-shell">
     <canvas id="game-canvas" aria-label="Orbital Racer game canvas"></canvas>
     <div class="hud-overlay">
+      <!-- Top Row: Title + Primary Telemetry Cards + Actions -->
       <div class="hud-top">
         <div class="title-block">
           <h1>ORBITAL RACER</h1>
-          <p class="subtitle">Phase 9 &middot; Racing FX &middot; WASD/Arrows &middot; P Pause &middot; R Reset</p>
+          <p class="subtitle">Phase 10 &middot; WASD/Arrows &middot; P Pause &middot; R Reset</p>
         </div>
+
+        <div class="telemetry-strip" aria-label="Race telemetry">
+          <div class="hud-card">
+            <span class="hud-label">LEVEL</span>
+            <span class="hud-value accent-gold" id="level-readout">1 / 5</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">LAP</span>
+            <span class="hud-value" id="lap-readout">1 / 3</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value mono" id="timer-readout">00:00.0</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-value accent-cyan mono" id="score-readout">0</span>
+          </div>
+        </div>
+
         <div class="hud-actions">
           <button type="button" class="action-btn" id="pause-btn" aria-pressed="false">PAUSE</button>
           <button type="button" class="action-btn" id="reset-btn">RESET</button>
@@ -27,13 +48,38 @@
           </div>
         </div>
       </div>
+
+      <!-- Bottom Row: Speed & Progress Gauges + System Status + Controls -->
       <div class="hud-bottom">
-        <div class="status-bar" aria-live="polite">
-          <span id="track-readout">TRACK 1/5 &middot; SOLAR DAWN</span>
-          <span id="speed-readout">SPEED: --%</span>
-          <span id="fps-readout">FPS: --</span>
-          <span id="state-readout">STATE: RUNNING</span>
+        <div class="gauges-panel">
+          <div class="gauge-block">
+            <div class="gauge-header">
+              <span class="hud-label">SPEED</span>
+              <span class="mode-badge" id="speed-mode" data-mode="glide">GLIDE</span>
+              <span class="gauge-num mono" id="speed-readout">0%</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill speed-fill" id="speed-fill"></div>
+            </div>
+          </div>
+
+          <div class="gauge-block">
+            <div class="gauge-header">
+              <span class="hud-label">RACE PROGRESS</span>
+              <span class="gauge-num mono" id="progress-readout">0%</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="status-bar" aria-live="polite">
+            <span id="track-readout">LVL 1/5 &middot; SOLAR DAWN</span>
+            <span id="fps-readout">FPS: --</span>
+            <span id="state-readout">STATE: RUNNING</span>
+          </div>
         </div>
+
         <div class="touch-controls" role="group" aria-label="On-screen racing controls">
           <button type="button" class="ctrl-btn" data-action="steerIn" aria-label="Steer inward">&larr;</button>
           <button type="button" class="ctrl-btn" data-action="brake" aria-label="Brake">&darr;</button>

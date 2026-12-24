@@ -4,7 +4,15 @@ const canvas = document.getElementById('game-canvas');
 const fpsEl = document.getElementById('fps-readout');
 const stateEl = document.getElementById('state-readout');
 const trackEl = document.getElementById('track-readout');
+const levelEl = document.getElementById('level-readout');
+const lapEl = document.getElementById('lap-readout');
+const timerEl = document.getElementById('timer-readout');
+const scoreEl = document.getElementById('score-readout');
 const speedEl = document.getElementById('speed-readout');
+const speedModeEl = document.getElementById('speed-mode');
+const speedFillEl = document.getElementById('speed-fill');
+const progressEl = document.getElementById('progress-readout');
+const progressFillEl = document.getElementById('progress-fill');
 const pauseBtn = document.getElementById('pause-btn');
 const resetBtn = document.getElementById('reset-btn');
 const levelButtons = Array.from(document.querySelectorAll('[data-level]'));
@@ -14,7 +22,20 @@ if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error('Orbital Racer: Could not find #game-canvas element.');
 }
 
-const game = new Game(canvas, { fpsEl, stateEl, trackEl, speedEl });
+const game = new Game(canvas, {
+  fpsEl,
+  stateEl,
+  trackEl,
+  levelEl,
+  lapEl,
+  timerEl,
+  scoreEl,
+  speedEl,
+  speedModeEl,
+  speedFillEl,
+  progressEl,
+  progressFillEl,
+});
 
 function syncPauseButton() {
   if (!pauseBtn) return;
