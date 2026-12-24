@@ -1,3 +1,4 @@
+import { SoundEngine } from './audio.js';
 import { CONFIG } from './config.js';
 import { createEnvironment, updateEnvironment } from './environment.js';
 import {
@@ -22,6 +23,7 @@ export class Game {
   constructor(canvas, hud = {}) {
     this.renderer = new Renderer(canvas);
     this.input = new InputController();
+    this.audio = new SoundEngine();
     this.hud = hud;
 
     this.rafId = null;
@@ -139,6 +141,7 @@ export class Game {
     if (!this.isRunning) return;
     this.isRunning = false;
     this.input.detach();
+    this.audio.updateEngine(0, false, false, false);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -203,6 +206,7 @@ export class Game {
       this.state.shake = Math.min(1, this.state.shake + 0.75);
       this.state.impacts.push(...createImpactParticles(hit.impactX, hit.impactY, hit.color, 14));
       this.state.race.score = Math.max(0, this.state.race.score - 25);
+      this.audio.playCollision(true);
     }
 
     // Bonus points for cleanly threading close past hazards at speed
@@ -234,7 +238,16 @@ export class Game {
       this.state.shake = Math.min(1, this.state.shake + 0.32);
       this.state.impacts.push(...createImpactParticles(rx, ry, '#38e8ff', 7));
       this.state.race.score = Math.max(0, this.state.race.score - 5);
+      this.audio.playCollision(false);
     }
+
+    // Dynamic engine sound tied to speed & input
+    this.audio.updateEngine(
+      this.state.ship.speedRatio,
+      this.state.ship.isBoosting,
+      this.state.ship.isBraking,
+      this.isRunning && !this.state.race.complete
+    );
 
     // Update race telemetry (timer, score, lap counter, race progress)
     this.updateRaceTelemetry(inputState, dt);
@@ -342,6 +355,7 @@ export class Game {
         this.progression.unlockedLevel = Math.max(this.progression.unlockedLevel, track.id + 1);
       }
 
+      this.audio.playVictory(track.id === 5);
       if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state, this.progression);
       return;
     }
@@ -350,6 +364,7 @@ export class Game {
     if (newLap > race.lap) {
       race.lap = newLap;
       race.score += 250; // Lap completion bonus
+      this.audio.playLapChime();
     }
 
     race.lapProgress = lapFloat - Math.floor(lapFloat);

@@ -13,6 +13,7 @@ const speedModeEl = document.getElementById('speed-mode');
 const speedFillEl = document.getElementById('speed-fill');
 const progressEl = document.getElementById('progress-readout');
 const progressFillEl = document.getElementById('progress-fill');
+const soundBtn = document.getElementById('sound-btn');
 const pauseBtn = document.getElementById('pause-btn');
 const resetBtn = document.getElementById('reset-btn');
 const tutorialBanner = document.getElementById('tutorial-banner');
@@ -152,6 +153,25 @@ for (const btn of levelButtons) {
   });
 }
 
+function syncSoundButton() {
+  if (!soundBtn) return;
+  const on = game.audio.enabled;
+  soundBtn.textContent = on ? 'SFX ON' : 'SFX OFF';
+  soundBtn.classList.toggle('is-active', !on);
+  soundBtn.setAttribute('aria-pressed', String(on));
+}
+
+if (soundBtn) {
+  soundBtn.addEventListener('click', () => {
+    game.audio.toggle();
+    syncSoundButton();
+  });
+}
+
+// Unlock Web Audio on first user interaction
+window.addEventListener('pointerdown', () => game.audio.unlock(), { once: true });
+window.addEventListener('keydown', () => game.audio.unlock(), { once: true });
+
 if (pauseBtn) {
   pauseBtn.addEventListener('click', () => {
     game.togglePause();
@@ -193,6 +213,9 @@ window.addEventListener('keydown', (event) => {
     syncPauseButton();
   } else if (event.code === 'KeyR') {
     game.resetShip();
+  } else if (event.code === 'KeyM') {
+    game.audio.toggle();
+    syncSoundButton();
   }
 });
 
