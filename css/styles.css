@@ -395,6 +395,25 @@ body {
   color: var(--text-primary);
 }
 
+.modal-achievement {
+  margin-top: 0.55rem;
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 204, 21, 0.6);
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+}
+
+.modal-achievement[hidden] {
+  display: none;
+}
+
 .modal-stats {
   margin-top: 1rem;
   display: flex;

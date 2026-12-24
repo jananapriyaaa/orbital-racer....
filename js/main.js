@@ -21,6 +21,7 @@ const tutTextEl = document.getElementById('tut-text');
 const raceModal = document.getElementById('race-modal');
 const modalKickerEl = document.getElementById('modal-kicker');
 const modalTitleEl = document.getElementById('modal-title');
+const modalAchievementEl = document.getElementById('modal-achievement');
 const modalTimeEl = document.getElementById('modal-time');
 const modalBonusEl = document.getElementById('modal-bonus');
 const modalScoreEl = document.getElementById('modal-score');
@@ -65,7 +66,17 @@ function syncRaceOverlays(state) {
     raceModal.hidden = !race.complete;
     if (race.complete) {
       if (modalKickerEl) modalKickerEl.textContent = `${track.name.toUpperCase()} COMPLETE`;
-      if (modalTitleEl) modalTitleEl.textContent = track.id === 1 ? 'TUTORIAL CLEARED!' : 'TRACK CLEARED!';
+      if (modalTitleEl) {
+        modalTitleEl.textContent =
+          track.id === 5
+            ? 'CHAMPIONSHIP WON!'
+            : track.id === 1
+              ? 'TUTORIAL CLEARED!'
+              : 'TRACK CLEARED!';
+      }
+      if (modalAchievementEl) {
+        modalAchievementEl.hidden = track.id !== 5;
+      }
       if (modalTimeEl) modalTimeEl.textContent = formatTime(race.timer);
       if (modalBonusEl) modalBonusEl.textContent = `+${race.rewardBonus}`;
       if (modalScoreEl) modalScoreEl.textContent = Math.floor(race.score).toLocaleString();

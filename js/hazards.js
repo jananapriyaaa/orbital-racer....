@@ -32,14 +32,15 @@ const HAZARD_LAYOUTS = {
     { angle: 4.0, laneOffset: -0.45, kind: 'drone', speed: -0.28, sizeRatio: 0.22, sweepAmp: 0.45, sweepSpeed: 1.4 },
     { angle: 4.95, laneOffset: 0.1, kind: 'asteroid', speed: 0.2, sizeRatio: 0.24, sweepAmp: 0.35, sweepSpeed: 1.15 },
   ],
+  // Level 5 (Galactic Championship) – final challenge combining asteroids & drones
   5: [
-    { angle: 0.15, laneOffset: -0.55, kind: 'drone', speed: 0.35, sizeRatio: 0.23 },
-    { angle: 0.95, laneOffset: 0.45, kind: 'asteroid', speed: -0.18, sizeRatio: 0.25 },
-    { angle: 1.75, laneOffset: 0.0, kind: 'drone', speed: -0.32, sizeRatio: 0.23 },
-    { angle: 2.55, laneOffset: -0.45, kind: 'asteroid', speed: 0.2, sizeRatio: 0.24 },
-    { angle: 3.35, laneOffset: 0.55, kind: 'drone', speed: 0.38, sizeRatio: 0.23 },
-    { angle: 4.15, laneOffset: -0.1, kind: 'asteroid', speed: -0.16, sizeRatio: 0.24 },
-    { angle: 4.95, laneOffset: 0.35, kind: 'drone', speed: -0.34, sizeRatio: 0.22 },
+    { angle: 0.15, laneOffset: -0.55, kind: 'drone', speed: 0.36, sizeRatio: 0.23, sweepAmp: 0.45, sweepSpeed: 1.6 },
+    { angle: 0.95, laneOffset: 0.45, kind: 'asteroid', speed: -0.2, sizeRatio: 0.25, sweepAmp: 0.25, sweepSpeed: 1.0 },
+    { angle: 1.75, laneOffset: 0.0, kind: 'drone', speed: -0.34, sizeRatio: 0.23, sweepAmp: 0.65, sweepSpeed: 1.7 },
+    { angle: 2.55, laneOffset: -0.45, kind: 'asteroid', speed: 0.22, sizeRatio: 0.24, sweepAmp: 0.35, sweepSpeed: 1.15 },
+    { angle: 3.35, laneOffset: 0.55, kind: 'drone', speed: 0.38, sizeRatio: 0.23, sweepAmp: 0.5, sweepSpeed: 1.55 },
+    { angle: 4.15, laneOffset: -0.1, kind: 'asteroid', speed: -0.18, sizeRatio: 0.24, sweepAmp: 0.6, sweepSpeed: 1.2 },
+    { angle: 4.95, laneOffset: 0.35, kind: 'drone', speed: -0.35, sizeRatio: 0.22, sweepAmp: 0.45, sweepSpeed: 1.65 },
   ],
 };
 

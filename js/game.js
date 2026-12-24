@@ -233,6 +233,15 @@ export class Game {
     // Decay screen shake
     this.state.shake = Math.max(0, this.state.shake - dt * 3.8);
 
+    // Championship victory fireworks animation on Level 5 completion
+    if (this.state.race.complete && this.state.track.id === 5 && Math.random() < dt * 4.5) {
+      const palette = ['#facc15', '#38e8ff', '#fb7185', '#34d399', '#c084fc'];
+      const fx = this.renderer.width * (0.2 + Math.random() * 0.6);
+      const fy = this.renderer.height * (0.2 + Math.random() * 0.5);
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      this.state.impacts.push(...createImpactParticles(fx, fy, color, 16));
+    }
+
     // Update impact spark particles
     for (let i = this.state.impacts.length - 1; i >= 0; i -= 1) {
       const p = this.state.impacts[i];
