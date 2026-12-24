@@ -190,6 +190,13 @@ body {
   box-shadow: 0 0 12px rgba(56, 232, 255, 0.45);
 }
 
+.level-btn.is-locked,
+.level-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  border-color: rgba(127, 146, 184, 0.25);
+}
+
 /* Bottom Row */
 .hud-bottom {
   display: flex;

@@ -32,6 +32,13 @@ export class Game {
     this.frameCount = 0;
     this.fpsTimer = 0;
 
+    // Session progression & records
+    this.progression = {
+      unlockedLevel: 1,
+      bestScores: {},
+      bestTimes: {},
+    };
+
     // Game state
     const initialTrack = getTrackLevel(1);
     this.state = {
@@ -76,6 +83,7 @@ export class Game {
    * @param {number} levelId
    */
   setLevel(levelId) {
+    if (levelId > this.progression.unlockedLevel) return false;
     this.state.track = getTrackLevel(levelId);
     this.state.hazards = createHazards(this.state.track.id);
     this.state.ship = createPlayerShip(START_ANGLE);
@@ -84,10 +92,11 @@ export class Game {
     this.state.shake = 0;
     this.updateTrackReadout();
     this.updateHudReadouts();
-    if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state);
+    if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state, this.progression);
     if (!this.isRunning) {
       this.renderer.render(this.state);
     }
+    return true;
   }
 
   /**
@@ -318,7 +327,22 @@ export class Game {
       // Reward bonus for completing the required laps
       race.rewardBonus = track.id === 1 ? 500 : 400 + track.id * 150;
       race.score += race.rewardBonus;
-      if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state);
+
+      // Update session progression & personal bests
+      const finalScore = Math.floor(race.score);
+      const prevBest = this.progression.bestScores[track.id] ?? -1;
+      if (finalScore > prevBest) {
+        this.progression.bestScores[track.id] = finalScore;
+      }
+      const prevTime = this.progression.bestTimes[track.id];
+      if (prevTime === undefined || race.timer < prevTime) {
+        this.progression.bestTimes[track.id] = race.timer;
+      }
+      if (track.id < 5) {
+        this.progression.unlockedLevel = Math.max(this.progression.unlockedLevel, track.id + 1);
+      }
+
+      if (this.hud.onRaceStateChange) this.hud.onRaceStateChange(this.state, this.progression);
       return;
     }
 

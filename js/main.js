@@ -49,8 +49,25 @@ function formatTime(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
 }
 
-function syncRaceOverlays(state) {
+function syncLevelButtons(activeLevelId, unlockedLevel) {
+  for (const btn of levelButtons) {
+    const lvl = Number(btn.dataset.level);
+    const isActive = lvl === activeLevelId;
+    const isLocked = lvl > unlockedLevel;
+    btn.classList.toggle('is-active', isActive);
+    btn.classList.toggle('is-locked', isLocked);
+    btn.disabled = isLocked;
+    btn.setAttribute('aria-pressed', String(isActive));
+    btn.title = isLocked ? `Complete Level ${lvl - 1} to unlock` : `Level ${lvl}`;
+  }
+}
+
+function syncRaceOverlays(state, progression = game?.progression) {
   const { track, race } = state;
+
+  if (progression) {
+    syncLevelButtons(track.id, progression.unlockedLevel);
+  }
 
   if (tutorialBanner && tutTagEl && tutTextEl) {
     const showTutorial = track.id === 1 && !race.complete;
@@ -125,12 +142,8 @@ function syncPauseButton() {
 }
 
 function selectLevel(levelId) {
-  game.setLevel(levelId);
-  for (const btn of levelButtons) {
-    const isActive = Number(btn.dataset.level) === levelId;
-    btn.classList.toggle('is-active', isActive);
-    btn.setAttribute('aria-pressed', String(isActive));
-  }
+  if (!game.setLevel(levelId)) return;
+  syncLevelButtons(levelId, game.progression.unlockedLevel);
 }
 
 for (const btn of levelButtons) {
